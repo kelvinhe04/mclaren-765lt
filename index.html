@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>McLaren 765LT en 3D</title>
+  <meta name="description" content="Página de fan del McLaren 765LT: entra a la cabina, desármalo, acelera el motor, córrelo de 0 a 200 y píntalo a tu gusto.">
+  <meta name="theme-color" content="#23292b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="McLaren 765LT en 3D">
+  <meta property="og:description" content="Entra a la cabina, desármalo, acelera el motor y píntalo a tu gusto. Página de fan, no oficial.">
+  <meta property="og:image" content="https://kelvinhe04.github.io/mclaren-765lt/portada.jpg">
+  <meta property="og:url" content="https://kelvinhe04.github.io/mclaren-765lt/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="preload" href="765lt.glb" as="fetch" crossorigin>
+  <script type="module" crossorigin src="./assets/index-CC5sUxGT.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CtfAZUhd.css">
+</head>
+<body class="cargando">
+  <a class="saltar" href="#ficha">Ir a la ficha técnica</a>
+  <canvas id="lienzo" aria-hidden="true"></canvas>
+
+  <div id="carga" role="status" aria-live="polite">
+    <p><span id="carga-n">000</span> de 765</p>
+    <i></i>
+  </div>
+
+  <header class="barra">
+    <a href="#portada">765LT</a>
+    <button id="sonido" type="button" aria-pressed="true">Sonido sí</button>
+  </header>
+
+  <nav class="linea" aria-label="Secciones">
+    <i id="avance"></i>
+    <a href="#portada">Inicio</a>
+    <a href="#interior">Cabina</a>
+    <a href="#longtail">Cola larga</a>
+    <a href="#peso">Peso</a>
+    <a href="#motor">Motor</a>
+    <a href="#salida">0 a 200</a>
+    <a href="#aire">Aire y frenos</a>
+    <a href="#calle">Fotos</a>
+    <a href="#taller">Taller</a>
+    <a href="#ficha">Ficha</a>
+  </nav>
+
+  <main>
+    <section id="portada" style="--alto:190">
+      <div class="fijo">
+        <div class="bloque abajo" data-p="-.55">
+          <h1>McLaren 765LT</h1>
+          <p>Hay 765 en todo el mundo. En este puedes entrar, desarmarlo y ponerlo a correr.</p>
+          <button id="puertas" type="button" class="boton claro">Cerrar las puertas</button>
+        </div>
+        <p class="baja" data-p="-1.1">Baja para empezar</p>
+      </div>
+    </section>
+
+    <section id="interior" style="--alto:360">
+      <div class="fijo" data-de=".3" data-a=".74">
+        <div class="bloque abajo" data-p="-.35">
+          <h2>Adentro, solo lo que pesa poco.</h2>
+          <p>La radio y el aire acondicionado no vienen de serie: hay que pedirlos. Las butacas opcionales salen del Senna, y cada casco de carbono pesa 3,35&nbsp;kg.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="longtail" style="--alto:330">
+      <div class="fijo" data-de=".2" data-a=".84">
+        <div class="bloque arriba" data-p="-.1">
+          <h2>LT es <span class="estira" id="estira">cola larga</span></h2>
+          <p>En 1997 McLaren alargó el F1 GTR para pegarlo más al suelo en Le Mans. Desde entonces, un LT es la versión más larga, más liviana y menos cómoda. El 765LT mide 57&nbsp;mm más que el 720S del que sale: 48 en la nariz y 9 en el alerón.</p>
+        </div>
+        <ol class="linaje" data-p="-.18">
+          <li><b>1997</b><span>F1 GTR Longtail</span></li>
+          <li><b>2015</b><span>675LT</span></li>
+          <li><b>2018</b><span>600LT</span></li>
+          <li class="hoy"><b>2020</b><span>765LT</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="peso" style="--alto:380">
+      <div class="fijo" data-de=".17" data-a=".9">
+        <div class="bloque lado" data-p="-.22">
+          <h2>80 kilos menos que un 720S</h2>
+          <p class="cifra"><span id="kilos">1.419</span><small>kg, con todos los líquidos</small></p>
+          <table class="ahorro">
+            <tbody>
+              <tr><th scope="row">Rines y llantas</th><td>−22 kg</td></tr>
+              <tr><th scope="row">Butacas de carbono</th><td>−18 kg</td></tr>
+              <tr><th scope="row">Escape de titanio</th><td>−3,8 kg</td></tr>
+              <tr><th scope="row">Batería de litio</th><td>−3 kg</td></tr>
+            </tbody>
+          </table>
+          <p>El resto sale de paneles de carbono, vidrios más finos y una luneta de policarbonato.</p>
+        </div>
+        <div id="pines" aria-hidden="true">
+          <span data-pin="rueda">Rines forjados, −22 kg</span>
+          <span data-pin="butaca">Butacas, −18 kg</span>
+          <span data-pin="escape">Titanio, −3,8 kg</span>
+          <span data-pin="luneta">Policarbonato</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="motor" style="--alto:300">
+      <div class="fijo" data-de=".16" data-a=".9">
+        <div class="bloque lado derecha" data-p="-.22">
+          <h2>Cuatro salidas de titanio</h2>
+          <dl class="datos">
+            <div><dt>Potencia, a 7.500 rpm</dt><dd>765<small>PS</small></dd></div>
+            <div><dt>Par, a 5.500 rpm</dt><dd>800<small>Nm</small></dd></div>
+          </dl>
+          <p>El V8 de 4,0 litros es el del 720S con 45&nbsp;PS más. En marcha acelera hasta un 15&nbsp;% más rápido, gracias a otra relación de cambios.</p>
+          <div class="acelerador">
+            <button id="acelerar" type="button" class="boton">Acelerar</button>
+            <svg viewBox="0 0 220 34" role="img" aria-label="Intensidad del motor"><g id="tacometro"></g></svg>
+          </div>
+          <p class="nota">Suena un V8 biturbo real, pero de un Mercedes-AMG S63: no hay grabación libre de un 765LT.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="salida" style="--alto:300">
+      <div class="fijo" data-de=".08" data-a=".93">
+        <div class="bloque centro" data-p="-.2">
+          <h2>De 0 a 200 en 7,2 segundos</h2>
+          <p id="salida-texto">En tiempo real, con los datos oficiales. Al llegar, frena en 110 metros.</p>
+        </div>
+        <div class="velocimetro" data-p=".1">
+          <p class="kmh"><span id="kmh">0</span><small>km/h</small></p>
+          <div class="hitos"><p class="crono"><span id="crono">0,0</span> s</p>
+          <ul><li id="m100">100 km/h <b>2,8 s</b></li><li id="m200">200 km/h <b>7,2 s</b></li><li id="m0">Detenido <b>110 m</b></li></ul></div>
+          <button id="soltar" type="button" class="boton">Soltar el freno</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="aire" style="--alto:420">
+      <div class="fijo" data-de=".07" data-a=".5">
+        <div class="bloque lado" data-p="-.22">
+          <h2>El alerón también frena</h2>
+          <p>Va 60&nbsp;mm más alto que en el 720S y, con el resto de la carrocería, aprieta el carro contra el suelo un 25&nbsp;% más. Si frenas fuerte, se levanta entero en menos de medio segundo.</p>
+          <div class="opciones" role="group" aria-label="Posición del alerón">
+            <button type="button" data-ala="1" aria-pressed="true">En marcha</button>
+            <button type="button" data-ala="2" aria-pressed="false">Frenando</button>
+          </div>
+        </div>
+      </div>
+      <div class="fijo encima" data-de=".6" data-a=".97">
+        <div class="bloque lado derecha" data-p="-.22">
+          <h2>Discos que aguantan el rojo vivo</h2>
+          <p>Son de carbono y cerámica: 390&nbsp;mm adelante y 360 atrás. Las pinzas vienen del Senna, y unos ductos inspirados en la F1 les bajan hasta 50&nbsp;°C a las pastillas en pista.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="calle" class="calle">
+      <h2>Fuera de la pantalla</h2>
+      <div class="muro">
+        <figure class="f1" data-v=".10"><div><img src="fotos/puertas-denver.webp" alt="765LT naranja con las puertas abiertas en un salón del automóvil" width="1280" height="960" loading="lazy"></div><figcaption>Denver, 2023. <a href="https://commons.wikimedia.org/wiki/File:2023_Denver_Auto_Show_Mike_Ward_McLaren_765LT_right_side_view.jpg">Corqe</a>, CC0</figcaption></figure>
+        <figure class="f2" data-v="-.16"><div><img src="fotos/amarillo-calle.webp" alt="765LT amarillo con capó de carbono estacionado en la calle" width="1280" height="807" loading="lazy"></div><figcaption><a href="https://commons.wikimedia.org/wiki/File:McLaren_765LT_2.jpg">Calreyn88</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a></figcaption></figure>
+        <figure class="f3" data-v=".22"><div><img src="fotos/costado-mso.webp" alt="Rueda delantera y costado naranja de un 765LT de MSO" width="1280" height="955" loading="lazy"></div><figcaption><a href="https://commons.wikimedia.org/wiki/File:2022_McLaren_765LT_MSO_001_(21319).jpg">Calreyn88</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a></figcaption></figure>
+        <figure class="f4" data-v="-.06"><div><img src="fotos/taller.webp" alt="765LT naranja en un elevador de taller, sin una rueda y con las puertas abiertas" width="1280" height="853" loading="lazy"></div><figcaption>Böblingen, 2021. <a href="https://commons.wikimedia.org/wiki/File:McLaren_765LT_in_B%C3%B6blingen_02.jpg">Giftzwerg 88</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es">CC BY-SA 3.0</a></figcaption></figure>
+        <figure class="f5" data-v=".14"><div><img src="fotos/verde-lima.webp" alt="765LT verde lima con capó de carbono en una exhibición" width="1280" height="853" loading="lazy"></div><figcaption><a href="https://commons.wikimedia.org/wiki/File:McLaren_765LT_(51532481364).jpg">Alexandre Prevot</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.es">CC BY-SA 2.0</a></figcaption></figure>
+        <figure class="f6" data-v="-.12"><div><img src="fotos/franja-carbono.webp" alt="765LT rojo y naranja con una franja de carbono en el capó" width="1280" height="818" loading="lazy"></div><figcaption><a href="https://commons.wikimedia.org/wiki/File:2022_McLaren_765LT_MSO1_HCC22.jpg">MrWalkr</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a></figcaption></figure>
+      </div>
+    </section>
+
+    <section id="taller" style="--alto:240">
+      <div class="fijo" data-de="-.12" data-a=".86">
+        <div id="orbita" aria-hidden="true"></div>
+        <form class="taller" id="mandos" onsubmit="return false">
+          <div class="titulo"><h2>Píntalo a tu gusto</h2><p>Arrastra el carro para darle la vuelta.</p><button type="button" class="boton" id="foto">Guardar foto</button></div>
+          <fieldset class="pinturas"><legend>Pintura: <output id="nombre-pintura">Turquesa</output></legend><div id="op-pintura"></div></fieldset>
+          <fieldset><legend>Rines</legend><div class="opciones" id="op-rines"></div></fieldset>
+          <fieldset><legend>Pinzas</legend><div class="opciones" id="op-pinzas"></div></fieldset>
+          <fieldset><legend>Carro</legend><div class="opciones"><button type="button" data-t="puertas" aria-pressed="false">Puertas</button><button type="button" data-t="aleron" aria-pressed="false">Alerón</button><button type="button" data-t="noche" aria-pressed="false">Noche</button></div></fieldset>
+        </form>
+      </div>
+    </section>
+
+    <section id="ficha" class="ficha">
+      <div class="hoja">
+        <h2>Ficha técnica</h2>
+        <div class="tabla">
+          <table>
+            <thead><tr><th scope="col">Dato</th><th scope="col">765LT</th><th scope="col">720S</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Motor</th><td>V8 biturbo, 3.994 cm³</td><td>V8 biturbo, 3.994 cm³</td></tr>
+              <tr><th scope="row">Potencia</th><td>765 PS a 7.500 rpm</td><td>720 PS a 7.500 rpm</td></tr>
+              <tr><th scope="row">Par máximo</th><td>800 Nm a 5.500 rpm</td><td>770 Nm a 5.500 rpm</td></tr>
+              <tr><th scope="row">0 a 100 km/h</th><td>2,8 s</td><td>2,9 s</td></tr>
+              <tr><th scope="row">0 a 200 km/h</th><td>7,2 s</td><td>7,8 s</td></tr>
+              <tr><th scope="row">Velocidad máxima</th><td>330 km/h</td><td>341 km/h</td></tr>
+              <tr><th scope="row">Peso con líquidos</th><td>1.339 kg</td><td>1.419 kg</td></tr>
+              <tr><th scope="row">Largo</th><td>4.600 mm</td><td>4.543 mm</td></tr>
+              <tr><th scope="row">Entre ejes</th><td>2.670 mm</td><td>2.670 mm</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <dl class="mas">
+          <div><dt>Cambio</dt><dd>Doble embrague, 7 marchas, tracción trasera</dd></div>
+          <div><dt>Frenos</dt><dd>Carbono-cerámica, 390 y 360 mm</dd></div>
+          <div><dt>Llantas</dt><dd>Pirelli P Zero Trofeo R, 245/35 R19 y 305/30 R20</dd></div>
+          <div><dt>Presentación</dt><dd>3 de marzo de 2020</dd></div>
+          <div><dt>Producción</dt><dd>765 unidades numeradas</dd></div>
+        </dl>
+        <p class="nota">Cifras del comunicado de McLaren recogidas por <a href="https://www.supercars.net/blog/2021-mclaren-765lt-ultimate-guide/">Supercars.net</a> y <a href="https://en.wikipedia.org/wiki/McLaren_720S">Wikipedia</a>. Wikipedia da 7,0&nbsp;s de 0 a 200.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p class="grande">Página de fan, sin relación con McLaren. El nombre, el diseño y las marcas son de McLaren Automotive.</p>
+    <p>Modelo 3D: <a href="https://sketchfab.com/3d-models/2022-mclaren-765lt-7c1940823fe94e05b7ced7de8ff9fe48">2022 McLaren 765LT</a> de Ddiaz Design, basado en CSR2, con licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">CC BY-NC-SA 4.0</a>. Aquí está modificado: puertas, alerón y piezas separadas, y materiales nuevos. Se comparte con la misma licencia y sin fines comerciales.</p>
+    <p>Circuito y asfalto: <a href="https://polyhaven.com/a/zwartkops_straight_sunset">Poly Haven</a>, CC0. Motor: <a href="https://freesound.org/s/505321/">marcelweiss en Freesound</a>, CC0. Hecho por <a href="https://github.com/kelvinhe04/mclaren-765lt">Kelvin He</a> con three.js.</p>
+  </footer>
+</body>
+</html>
