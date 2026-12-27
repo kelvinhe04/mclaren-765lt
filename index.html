@@ -16,18 +16,82 @@
   <link rel="icon" href="favicon-96.png" sizes="96x96" type="image/png">
   <link rel="icon" href="favicon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preload" href="765lt.glb" as="fetch" crossorigin>
-  <script type="module" crossorigin src="./assets/index-CeH93b_b.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BIYeVuxu.css">
+  <link rel="preload" href="765lt.glb" as="fetch" crossorigin>
+  <script type="module" crossorigin src="./assets/index-BvL2h2d9.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-QvaySSeM.css">
 </head>
 <body class="cargando">
   <a class="saltar" href="#ficha">Ir a la ficha técnica</a>
   <canvas id="lienzo" aria-hidden="true"></canvas>
 
-  <div id="carga" role="status" aria-live="polite">
-    <p><span id="carga-n">000</span> de 765</p>
-    <i></i>
+  <div id="carga" role="progressbar" aria-label="Cargando la página" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="rotulo"></div>
+    <div class="coche"><i></i><img src="./carga.webp" alt=""><img src="./carga.webp" alt=""></div>
+    <div class="trazo"></div>
+    <div class="lleno"><div class="trazo"></div></div>
+    <p class="estado">Bajando el carro</p>
   </div>
+  <script>// Pantalla de carga. Vite la incrusta en el HTML para que se vea antes de que bajen los demás archivos.
+// Dibuja el mismo encuadre de la portada (rótulo, carro y línea del piso), así que al terminar
+// se funde con la escena 3D sin que nada se mueva de sitio.
+// Todo se mueve solo con transform y opacity: sigue girando aunque el hilo principal esté compilando materiales.
+(() => {
+  const D = {"coche":{"x":-0.28036,"y":-0.07341,"w":0.48647,"h":0.17785},"ancho":6064,"alto":1376,"cajas":[[0,1185],[1255,2498],[2625,3853],[4005,4973],[4824,6064]],"letras":{"0":{"d":"M661 1378Q969 1378 1119 1278.5Q1269 1179 1269 962L1269 416Q1269 199 1119 99.5Q969 0 661 0Q353 0 202.5 99.5Q52 199 52 416L52 962Q52 1179 201.5 1278.5Q351 1378 661 1378ZM661 1070Q575 1070 540.5 1040.5Q506 1011 506 943L506 434Q506 366 540.5 337Q575 308 661 308Q743 308 778.5 337.5Q814 367 814 434L814 943Q814 1010 778 1040Q742 1070 661 1070Z","x":[52,1269]},"1":{"d":"M62 1362L1217 1362L1217 1054L872 1054L872 10L496 10L56 147L56 475L421 374L421 1054L62 1054Z","x":[56,1217]},"2":{"d":"M72 1362L1299 1362L1299 1054L549 1054Q549 1028 624 998.5Q699 969 858 906Q1051 817 1176 710Q1301 603 1301 433Q1301 290 1203 145Q1105 0 702 0Q310 0 189 152Q68 304 68 479L519 479Q519 368 568 338Q617 308 702 308Q773 308 809 332Q845 356 845 440Q845 501 801.5 536.5Q758 572 534 654Q301 745 186.5 847.5Q72 950 72 1100Z","x":[68,1301]},"3":{"d":"M683 1378Q1084 1378 1194 1252.5Q1304 1127 1304 968Q1304 855 1234.5 772Q1165 689 995 683Q1165 677 1234.5 591.5Q1304 506 1304 392Q1304 235 1194 117.5Q1084 0 684 0Q299 0 179 149.5Q59 299 59 489L509 489Q509 356 556 329Q603 302 686 302Q764 302 809 322.5Q854 343 854 463Q854 512 802.5 531Q751 550 616 550L616 828Q751 828 802.5 846Q854 864 854 913Q854 1029 809 1052.5Q764 1076 686 1076Q606 1076 557.5 1049Q509 1022 509 897L59 897Q59 1089 179 1233.5Q299 1378 683 1378Z","x":[59,1304]},"4":{"d":"M694 1362L1144 1362L1144 1102L1306 1102L1306 813L1144 813L1144 12L477 12L42 807L42 1102L694 1102ZM491 813L691 329L694 329L694 813Z","x":[42,1306]},"5":{"d":"M640 1376Q1027 1376 1153 1238Q1279 1100 1279 883Q1279 693 1180 573.5Q1081 454 838 454Q631 454 453.5 534.5Q276 615 254 795L502 804Q507 767 548.5 747Q590 727 663 727Q738 727 778.5 753.5Q819 780 819 891Q819 1023 779 1050.5Q739 1078 663 1078Q589 1078 547 1058.5Q505 1039 502 930L51 930Q51 1104 176.5 1240Q302 1376 640 1376ZM51 804L502 804L502 318L1240 318L1240 12L51 12Z","x":[51,1279]},"6":{"d":"M652 1376Q1068 1376 1180 1228Q1292 1080 1292 883Q1292 696 1195.5 579Q1099 462 839 462Q614 462 456 566Q298 670 288 748L499 842Q512 792 557.5 760.5Q603 729 680 729Q759 729 796 757Q833 785 833 908Q833 1021 796 1050Q759 1079 680 1079Q603 1079 552.5 1039Q502 999 502 748Q502 409 554.5 351.5Q607 294 690 294Q752 294 780.5 317.5Q809 341 815 415L1268 415Q1268 283 1164 141.5Q1060 0 690 0Q275 0 162 193.5Q49 387 49 701Q49 1019 151 1197.5Q253 1376 652 1376Z","x":[49,1292]},"7":{"d":"M247 1362L736 1362Q734 1061 864.5 800.5Q995 540 1204 317L1204 12L19 12L19 319L721 319L720 324Q518 501 382 775Q246 1049 247 1362Z","x":[19,1204]},"8":{"d":"M674 1378Q1032 1378 1156.5 1235Q1281 1092 1281 915Q1281 736 1114.5 642Q948 548 674 548Q400 548 232.5 641.5Q65 735 65 915Q65 1092 179.5 1235Q294 1378 674 1378ZM673 1076Q594 1076 554.5 1048.5Q515 1021 515 929Q515 829 556.5 803.5Q598 778 673 778Q749 778 790 803.5Q831 829 831 929Q831 1021 791.5 1048.5Q752 1076 673 1076ZM674 739Q953 739 1107 659Q1261 579 1261 405Q1261 256 1139.5 128Q1018 0 674 0Q310 0 197.5 128Q85 256 85 405Q85 580 240 659.5Q395 739 674 739ZM673 519Q597 519 558.5 497Q520 475 520 397Q520 342 559.5 318.5Q599 295 673 295Q747 295 786.5 318.5Q826 342 826 397Q826 475 787.5 497Q749 519 673 519Z","x":[65,1281]},"9":{"d":"M673 1376Q1088 1376 1201 1172.5Q1314 969 1314 675Q1314 377 1212 188.5Q1110 0 716 0Q295 0 182 138Q69 276 69 463Q69 650 166.5 782Q264 914 524 914Q749 914 907 810Q1065 706 1075 628L864 534Q856 584 808 610.5Q760 637 683 637Q604 637 563 610Q522 583 522 465Q522 357 567.5 329.5Q613 302 692 302Q769 302 815 339.5Q861 377 861 628Q861 972 811 1027Q761 1082 673 1082Q611 1082 582.5 1058.5Q554 1035 548 971L95 971Q95 1075 190.5 1225.5Q286 1376 673 1376Z","x":[69,1314]},"L":{"d":"M76 1362L1044 1362L1044 1056L533 1056L533 12L76 12Z","x":[76,1044]},"T":{"d":"M461 1362L918 1362L918 320L1309 320L1309 12L69 12L69 320L461 320Z","x":[69,1309]}}};
+  const $ = s => document.querySelector(s), caja = $('#carga'), rotulo = $('#carga .rotulo'), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PASO = 1.1, SUAVE = 'cubic-bezier(.22, .61, .3, 1)', pausa = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---------- odómetro: tres tiras del 0 al 9, más otro 0 para dar la vuelta ----------
+  const letra = (c, x, y) => `<path transform="translate(${x - D.letras[c].x[0]} ${y})" d="${D.letras[c].d}"/>`;
+  const ruedas = [100, 10, 1].map((div, i) => {
+    const [a, b] = D.cajas[i], w = b - a, col = document.createElement('div'); col.className = 'rueda'; col.style.cssText = `left:${a / D.ancho * 100}%;width:${w / D.ancho * 100}%`;
+    col.innerHTML = `<svg viewBox="0 0 ${w} ${11 * PASO * D.alto}" preserveAspectRatio="none" style="height:${1100 * PASO}%">${Array.from({ length: 11 }, (_, n) => { const c = String(n % 10), [x0, x1] = D.letras[c].x; return letra(c, (w - x1 + x0) / 2, n * PASO * D.alto); }).join('')}</svg>`;
+    rotulo.append(col); return { div, tira: col.firstChild, a0: 0, a1: 0, an: null };
+  });
+  const cola = document.createElement('div'), x3 = D.cajas[3][0]; cola.className = 'cola'; cola.style.cssText = `left:${x3 / D.ancho * 100}%;width:${(D.ancho - x3) / D.ancho * 100}%`;
+  cola.innerHTML = `<svg viewBox="0 0 ${D.ancho - x3} ${D.alto}" preserveAspectRatio="none">${letra('L', 0, 0)}${letra('T', D.cajas[4][0] - x3, 0)}</svg>`; rotulo.append(cola);
+
+  const y = p => `translate3d(0, ${-p / 11 * 100}%, 0)`;
+  function gira(r, meta, seg, remate) {
+    const ya = r.an ? r.a0 + (r.a1 - r.a0) * (r.an.effect.getComputedTiming().progress ?? 1) : r.a1; let a = ya; if (meta === r.a1 && !remate) return;
+    const vueltas = Math.ceil(seg * 3); if (meta - a > vueltas * 10) a += Math.floor((meta - a) / 10 - vueltas) * 10; // más rápido que eso solo parpadea
+    const largo = Math.max(meta - a, 1e-4), fin = remate ? .8 : 1, k = []; let base = Math.floor(a / 10) * 10; k.push({ offset: 0, transform: y(a - base) });
+    for (; base + 10 < meta; base += 10) { const o = (base + 10 - a) / largo * fin; k.push({ offset: o, transform: y(10) }, { offset: o, transform: y(0) }); }
+    if (remate) k.push({ offset: fin, transform: y(meta - base + .07) }); k.push({ offset: 1, transform: y(meta - base) });
+    const an = r.tira.animate(k, { duration: quieto ? 0 : seg * 1000, easing: remate ? 'cubic-bezier(.3, .5, .4, 1)' : SUAVE, fill: 'forwards' }); r.an?.cancel(); Object.assign(r, { a0: a, a1: meta, an });
+  }
+
+  // ---------- encuadre: la misma cámara que PORTADA en recorrido.js y ajustaCamara en main.js ----------
+  const O = [4.9, .95, 6.4], T = [.1, .62, 0], punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], uno = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
+  const frente = uno(T.map((v, i) => v - O[i])), der = uno([-frente[2], 0, frente[0]]), arr = [der[1] * frente[2] - der[2] * frente[1], der[2] * frente[0] - der[0] * frente[2], der[0] * frente[1] - der[1] * frente[0]];
+  function encuadra() {
+    const W = caja.clientWidth, H = caja.clientHeight, asp = W / H, angosta = asp < .95, tan = Math.tan(14 * Math.PI / 180) * Math.max(1, 1.55 / asp * (angosta ? .74 : 1)), f = H / 2 / tan, cx = W / 2, cy = H / 2 + (angosta ? 0 : .085 * H);
+    const ve = q => { const d = q.map((v, i) => v - O[i]), z = punto(d, frente); return [cx + f * punto(d, der) / z, cy - f * punto(d, arr) / z]; }, px = v => v.toFixed(1) + 'px';
+    // el rótulo, como planta() en escena.js: 30 m detrás del carro, 90 % del ancho, proporción 3,45
+    const d = uno([T[0] - O[0], 0, T[2] - O[2]]), l = Math.hypot(T[0] - O[0], T[2] - O[2]), w = 2 * (l + 30) * tan * asp * .9, h = w / 3.45, esq = (u, v) => ve([T[0] + d[0] * 30 - d[2] * u * w, -.25 + h * v, T[2] + d[2] * 30 + d[0] * u * w]);
+    const [x0, ya] = esq(-.4925, .985), [x1] = esq(.4925, .985), [x2, yb] = esq(-.4925, .015), [x4] = esq(.4925, .015);
+    rotulo.style.cssText = `left:${px((x0 + x2) / 2)};top:${px(ya)};width:${px((x1 + x4 - x0 - x2) / 2)};height:${px(yb - ya)}`;
+    const c = D.coche; $('#carga .coche').style.cssText = `left:${px(cx + c.x * f)};top:${px(cy + c.y * f)};width:${px(c.w * f)};height:${px(c.h * f)}`;
+    // la línea amarilla del asfalto: z = 2,95 - 0,12 x, de 12 cm de ancho
+    const borde = (x, k) => ve([x, 0, 2.95 - .12 * x + k * .062]).map(px).join(' '); caja.style.setProperty('--trazo', `polygon(${borde(-16, -1)}, ${borde(4.6, -1)}, ${borde(4.6, 1)}, ${borde(-16, 1)})`);
+    caja.style.setProperty('--hor', px(ve([O[0] + d[0] * 1e4, O[1], O[2] + d[2] * 1e4])[1]));
+  }
+  encuadra(); addEventListener('resize', encuadra);
+
+  let v = 0, ultimo = 0; const pinta = seg => { caja.style.setProperty('--seg', (quieto ? 0 : seg) + 's'); caja.style.setProperty('--v', v); caja.setAttribute('aria-valuenow', Math.round(v * 100)); };
+  window.carga = {
+    // v: avance de 0 a 1; seg: cuánto se calcula que tarda en llegar; txt: qué está haciendo
+    avance(nv, seg, txt) {
+      if (txt) $('#carga .estado').textContent = txt; if (nv <= v || (!seg && performance.now() - ultimo < 120)) return;
+      v = nv; ultimo = performance.now(); seg ??= .7; const n = Math.round(v * 765); for (const r of ruedas) gira(r, Math.floor(n / r.div), seg); pinta(seg);
+    },
+    async fin(ya) {
+      v = 1; caja.classList.add('llena'); if (quieto || ya) { ruedas.forEach(r => gira(r, Math.floor(765 / r.div), 0, true)); pinta(0); return; }
+      pinta(.8); ruedas.forEach((r, i) => gira(r, Math.floor(765 / r.div), .7 + i * .15, true)); await pausa(820); caja.classList.add('larga'); await pausa(520);
+    },
+    quita() { removeEventListener('resize', encuadra); caja.remove(); },
+  };
+})();
+</script>
 
   <header class="barra">
     <a href="#portada">765LT</a>
