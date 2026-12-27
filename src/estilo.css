@@ -59,7 +59,7 @@ main, .pie { position: relative; }
 #carga.llena .estado { opacity: 0; }
 .listo #carga { opacity: 0; pointer-events: none; }
 /* la portada espera a que se enciendan los faros */
-.barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: opacity 1.5s ease-in-out, color .8s; }
+.barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: opacity 1.5s ease-in-out, color .5s; }
 #portada .bloque > :nth-child(2) { transition-delay: .25s; } #portada .bloque > :nth-child(3) { transition-delay: .5s; }
 body:not(.entra) :is(.barra, .linea, #portada .fijo > .baja, #portada .bloque > *) { opacity: .001; will-change: opacity; } /* no del todo a cero: así ya quedan pintados y no hay tirón al aparecer */
 
@@ -67,11 +67,24 @@ body:not(.entra) :is(.barra, .linea, #portada .fijo > .baja, #portada .bloque > 
 .barra { position: fixed; z-index: 10; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 1.1rem var(--lado); color: var(--sobre, var(--crema)); transition: color .4s; pointer-events: none; }
 .barra > * { pointer-events: auto; min-height: 44px; display: grid; place-items: center; }
 .barra a { font: 800 1.15rem/1 var(--rotulo); font-stretch: 150%; text-decoration: none; }
-.linea { position: fixed; z-index: 9; right: calc(var(--lado) * .42); top: 16svh; bottom: 16svh; width: 4px; display: flex; flex-direction: column; justify-content: space-between; color: var(--sobre, var(--crema)); background: repeating-linear-gradient(currentColor 0 14px, transparent 14px 26px); }
+.linea { position: fixed; z-index: 9; right: calc(var(--lado) * .42); top: 16svh; bottom: 16svh; width: 4px; display: flex; flex-direction: column; justify-content: space-between; color: var(--sobre, var(--crema)); }
 .linea i { position: absolute; inset: 0; background: var(--ambar); transform-origin: 50% 0; transform: scaleY(var(--v, 0)); }
-.linea a { position: relative; height: 24px; margin: -10px -14px; width: 32px; font-size: .92rem; text-decoration: none; text-indent: -999px; overflow: hidden; }
-.linea:is(:hover, :focus-within) a { overflow: visible; text-indent: 0; width: max-content; align-self: flex-end; margin-right: 14px; padding: 0 .7rem; background: var(--asfalto); color: var(--crema); }
-.linea a:is(:hover, .aqui) { color: var(--ambar) !important; }
+/* Al acercar el ratón se oscurece el borde y los nombres se despliegan desde el que está más cerca (--i lo pone main.js) */
+.linea::before { content: ''; position: absolute; z-index: -1; inset: -16svh calc(var(--lado) * -.42) -16svh auto; width: 25rem; background: linear-gradient(to left, #15191bf5 38%, #15191bd0 58%, #15191b70 78%, #15191b00); opacity: 0; pointer-events: none; transition: opacity .4s ease; }
+.linea a { position: relative; height: 24px; margin: -10px -20px; width: 44px; text-decoration: none; }
+.linea span { position: absolute; right: 100%; top: 0; padding: 0 .5rem 0 1.5rem; line-height: 24px; white-space: nowrap; opacity: 0; transform: translateX(14px); pointer-events: none; transition: opacity .22s ease, transform .3s ease, color .2s; }
+.linea a::after { content: ''; position: absolute; right: 24px; top: 11px; width: 16px; height: 2px; background: var(--ambar); transform: scaleX(0); transform-origin: 100% 50%; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+/* los trazos de la línea, con un margen invisible alrededor: así, entre un nombre y otro, el ratón no se sale */
+.linea::after { content: ''; --izq: 20px; position: absolute; z-index: -1; inset: -14px -24px -14px calc(var(--izq) * -1); padding: 14px 24px 14px var(--izq); background: repeating-linear-gradient(currentColor 0 14px, transparent 14px 26px) content-box; }
+.linea:hover::after { --izq: 11rem; }
+body:has(.linea:hover, .linea :focus-visible) #sonido { color: var(--crema); }
+body.entra:has(.linea:hover, .linea :focus-visible) #portada .fijo > .baja { opacity: 0; transition-duration: .3s; }
+.linea:is(:hover, :has(:focus-visible)) { color: var(--crema); }
+.linea:is(:hover, :has(:focus-visible))::before { opacity: 1; }
+.linea:is(:hover, :has(:focus-visible)) span { opacity: .82; transform: none; pointer-events: auto; transition: opacity .4s ease calc(50ms + var(--i, 0) * 28ms), transform .6s cubic-bezier(.2, .8, .2, 1) calc(50ms + var(--i, 0) * 28ms), color .2s; }
+.linea .aqui span { color: var(--ambar); }
+.linea a:is(:hover, :focus-visible) span { color: var(--ambar); opacity: 1; }
+.linea:is(:hover, :has(:focus-visible)) a:is(:hover, :focus-visible, .aqui)::after { transform: none; }
 
 /* ---------- tramos sobre la escena ---------- */
 main > section[style] { height: calc(var(--alto) * 1svh); }
@@ -180,7 +193,7 @@ h2 { font-size: clamp(1.75rem, 3.5vw, 3.7rem); line-height: 1.02; font-stretch: 
 
 /* ---------- pantallas angostas ---------- */
 @media (max-aspect-ratio: 19/20) {
-  .linea { right: 6px; top: 0; bottom: 0; width: 3px; background: none; } .linea a { display: none; }
+  .linea { right: 6px; top: 0; bottom: 0; width: 3px; } .linea a, .linea::before, .linea::after { display: none; }
   .lado, .derecha { top: auto; bottom: clamp(2rem, 6svh, 4rem); margin-top: 0; transform: none; left: var(--lado); right: auto; max-width: calc(100vw - 2 * var(--lado)); }
   .bloque > * + * { margin-top: .8rem; }
   .baja { display: none; }
@@ -200,5 +213,5 @@ h2 { font-size: clamp(1.75rem, 3.5vw, 3.7rem); line-height: 1.02; font-stretch: 
   body { font-size: .82rem; line-height: 1.35; } h1, h2 { font-size: 1.5rem; } .bloque > * + * { margin-top: .5rem; } .cifra { font-size: 3rem; } .ahorro :is(th, td) { padding: .1rem 0; } .boton { min-height: 40px; padding: .45rem 1rem; } .abajo { bottom: 1.4rem; } .arriba, .centro { top: 3.6rem; }
   .linaje { top: 4rem; } .kmh { font-size: 4rem; } #pines, .baja { display: none; } .taller { padding-block: .6rem; gap: .4rem 1rem; } .taller .opciones button { min-height: 36px; padding: .25rem .5rem; } #op-pintura button { width: 32px; height: 32px; } .taller .titulo p { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { #carga { transition-duration: .3s; } .barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #carga { transition-duration: .3s; } .barra, .linea, .linea::before, .linea a::after, .linea span, #portada .fijo > .baja, #portada .bloque > * { transition: none !important; } }
 .sin3d .baja { display: block; max-width: 18rem; } .sin3d #orbita { display: none; }

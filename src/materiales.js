@@ -32,6 +32,9 @@ const CHUNK = 'envmap_physical_pars_fragment', LEE = `
 THREE.ShaderChunk[CHUNK] = LEE + THREE.ShaderChunk[CHUNK].replace(/textureLod\( envMap, envMapRotation \* (\w+), /g, 'leeEnv($1, ');
 
 // Prepara un material para mezclar entornos y, si hace falta, le añade código propio.
+// Los cuatro módulos LED del faro, medidos en la malla: metros, lado +x (el otro es su reflejo)
+export const MODULOS = [[.722, .588, 1.700], [.752, .596, 1.678], [.790, .606, 1.660], [.834, .612, 1.645]];
+
 export function prepara(m, { cabeza = '', color = '', emision = '', rugosidad = '', normal = '', uniforms = {}, posicion = false, tapado = 0 } = {}) {
   if (tapado) posicion = true; // zonas bajas: el propio carro les tapa el cielo
   const tapa = `reflectedLight.indirectSpecular *= mix(${(1 - tapado).toFixed(2)}, 1., smoothstep(.12, .62, vMundo.y));`;
@@ -125,7 +128,9 @@ export function creaMateriales(originales) {
   M.faros = prepara(est({ color: 0xffffff, roughness: .22, metalness: .1, map: o('faros').map }), {
     posicion: true, cabeza: 'uniform float uFaros, uTraseras;',
     emision: `{ vec3 t = diffuseColor.rgb; float l = smoothstep(.12, .9, max(t.r, max(t.g, t.b)));
-      totalEmissiveRadiance += vMundo.z > 0. ? vec3(1., .96, .88) * l * uFaros : vec3(1., .035, .015) * (l + .02) * uTraseras; }`,
+      // delante brillan los módulos LED de arriba y la tira de abajo, que ocupa el borde de la textura
+      float led = step(.965, vMapUv.y) * .9; vec3 q = vec3(abs(vLocal.x), vLocal.yz); ${MODULOS.map(m => `led = max(led, smoothstep(.026, .006, distance(q, vec3(${m.map(v => v.toFixed(3))}))) * 1.4);`).join(' ')}
+      totalEmissiveRadiance += vMundo.z > 0. ? vec3(1., .965, .91) * (l + led) * uFaros : vec3(1., .035, .015) * (l + .02) * uTraseras; }`,
   });
   const vidrio = (c, op) => prepara(fis({ color: c, roughness: .02, metalness: 0, transparent: true, opacity: op, depthWrite: false, envMapIntensity: 1.3, specularIntensity: 1 }), {
     color: `float fr = pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); diffuseColor.a = mix(diffuseColor.a, .92, fr);`,

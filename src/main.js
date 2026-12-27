@@ -139,7 +139,7 @@ function cuadro(ms) {
   e.puertas = Math.max(e.puertas * aj.intro * (sActual < R.zonas.interior.y ? mezcla(aj.puertas, 1, suave(.55, .9, R.progreso('portada', sActual))) : 1), aj.tPuertas * pt);
   e.aleron = Math.max(e.aleron > .9 && seccion === 'aire' ? aj.ala : e.aleron, aj.tAleron * pt); e.noche = Math.max(e.noche, aj.tNoche * pt); if (pt > 0) e.faros = Math.max(e.faros, aj.tNoche * pt), e.traseras = Math.max(e.traseras, aj.tNoche * pt * .5);
   // amanecer de la entrada: si alguien baja antes de que termine, el recorrido manda
-  const na = aj.alba * (1 - suave(.05, .5, R.progreso('portada', sActual))); if (na > 0 || aj.luz > 0) { e.noche = Math.max(e.noche, na); e.faros = Math.max(e.faros * (1 - na), aj.luz * na); } e.destello = aj.luz * na;
+  const na = aj.alba * (1 - suave(.05, .5, R.progreso('portada', sActual))); if (na > 0 || aj.luz > 0) { e.noche = Math.max(e.noche, na); e.faros = Math.max(e.faros * (1 - na), aj.luz * na); }
   // giro libre en el taller
   aj.giroV *= Math.exp(-dt * 4); if (!$('#orbita').matches(':active')) aj.giro += aj.giroV * dt * 6; if (pt < .02) aj.giro = aj.alza = 0; e.giroCam = aj.giro * pt; e.py += aj.alza * pt; if (E.alto < 520) e.sy += .17 * pt;
   // carrera
@@ -172,6 +172,8 @@ requestAnimationFrame(cuadro);
 const PUNTO = { interior: .42, longtail: .3, peso: .5, motor: .42, salida: .3, aire: .24, taller: .3 };
 function irA(id, ya = false) { const z = R.zonas[id]; if (!z) return; const y = z.y + z.h * (PUNTO[id] ?? 0); lenis ? lenis.scrollTo(y, { immediate: ya, duration: 2.4 }) : scrollTo(0, y); }
 $$('.linea a, .barra a, .saltar').forEach(a => a.addEventListener('click', e => { e.preventDefault(); irA(a.hash.slice(1)); if (a.classList.contains('saltar')) { $('#ficha').tabIndex = -1; $('#ficha').focus({ preventScroll: true }); } }));
+
+$('.linea').addEventListener('pointerenter', e => { const d = enlaces.map(a => { const r = a.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - e.clientY); }), n = d.indexOf(Math.min(...d)); enlaces.forEach((a, i) => a.style.setProperty('--i', Math.abs(i - n))); });
 
 // ---------- entrada ----------
 // La carga termina en 765, se estira el LT y se funde con la misma imagen en 3D: ahí parpadean los faros, amanece y se abren las puertas
