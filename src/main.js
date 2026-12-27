@@ -16,17 +16,18 @@ const es = (n, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, m
 if (!location.hash) history.scrollRestoration = 'manual';
 
 // ---------- carga ----------
-const carga = { v: 0 }, pintaCarga = () => { $('#carga-n').textContent = String(Math.round(carga.v * 765)).padStart(3, '0'); $('#carga i').style.setProperty('--v', carga.v); };
-const avanceCarga = v => gsap.to(carga, { v: Math.max(carga.v, v), duration: .5, onUpdate: pintaCarga, overwrite: true });
+// La pantalla de carga vive en carga.js, incrustada en el HTML
+const { carga } = window, prueba = new URLSearchParams(location.search).has('prueba');
 
 let E;
-try { E = await creaEscena($('#lienzo'), avanceCarga); } catch (err) { console.error(err); document.body.classList.add('sin3d'); $('.baja').textContent = 'Tu navegador no tiene WebGL activo, así que el carro no se mueve.'; $('#puertas').hidden = true; }
+try { E = await creaEscena($('#lienzo'), carga.avance); } catch (err) { console.error(err); document.body.classList.add('sin3d'); $('.baja').textContent = 'Tu navegador no tiene WebGL activo, así que el carro no se mueve.'; $('#puertas').hidden = true; }
 const R = creaRecorrido(), motor = creaMotor();
 const lenis = quieto ? null : new Lenis({ lerp: .09, wheelMultiplier: .9 });
 lenis?.stop();
 
 // ---------- ajustes que mandan sobre el recorrido ----------
-const aj = { intro: quieto ? 1 : 0, puertas: 1, tPuertas: 0, tAleron: 0, tNoche: 0, ala: 1, giro: 0, giroV: 0, alza: 0 };
+// intro: puertas de la entrada; alba: noche con la que empieza la portada; luz: faros de la entrada; mano: cuánto sigue la cámara al ratón
+const directo = quieto || prueba || !!location.hash, aj = { intro: directo ? 1 : 0, alba: directo ? 0 : 1, luz: 0, mano: directo ? 1 : 0, puertas: 1, tPuertas: 0, tAleron: 0, tNoche: 0, ala: 1, giro: 0, giroV: 0, alza: 0 };
 const mueve = (k, v, d = 1.4) => gsap.to(aj, { [k]: v, duration: quieto ? 0 : d, ease: 'power3.inOut', overwrite: 'auto' });
 
 $('#puertas').onclick = e => { const abrir = aj.pideAbrir === false; aj.pideAbrir = abrir; e.currentTarget.textContent = abrir ? 'Cerrar las puertas' : 'Abrir las puertas'; mueve('puertas', abrir ? 1 : 0, 1.8); };
@@ -110,7 +111,7 @@ function domScroll(s) {
   let aqui = 'portada'; for (const k in R.zonas) if (s + alto * .5 >= R.zonas[k].y) aqui = k;
   if (aqui !== seccion) { seccion = aqui; enlaces.forEach(a => { const si = a.hash === '#' + aqui; a.classList.toggle('aqui', si); si ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); if (aqui !== 'salida') para(); }
   let arriba = 'portada'; for (const k in R.zonas) if (s + 40 >= R.zonas[k].y) arriba = k;
-  const nt = CLAROS.has(arriba) && !(arriba === 'taller' && aj.tNoche > .5) ? 'var(--tinta)' : 'var(--crema)'; if (nt !== tono) { tono = nt; document.body.style.setProperty('--sobre', nt); }
+  const nt = CLAROS.has(arriba) && !(arriba === 'taller' && aj.tNoche > .5) && !(arriba === 'portada' && aj.alba > .45) ? 'var(--tinta)' : 'var(--crema)'; if (nt !== tono) { tono = nt; document.body.style.setProperty('--sobre', nt); }
   $('#avance').style.setProperty('--v', limita(s / total, 0, 1).toFixed(4));
 }
 
@@ -137,6 +138,8 @@ function cuadro(ms) {
   // puertas: las abre la entrada, las manda el botón de la portada y, en el taller, su propio mando
   e.puertas = Math.max(e.puertas * aj.intro * (sActual < R.zonas.interior.y ? mezcla(aj.puertas, 1, suave(.55, .9, R.progreso('portada', sActual))) : 1), aj.tPuertas * pt);
   e.aleron = Math.max(e.aleron > .9 && seccion === 'aire' ? aj.ala : e.aleron, aj.tAleron * pt); e.noche = Math.max(e.noche, aj.tNoche * pt); if (pt > 0) e.faros = Math.max(e.faros, aj.tNoche * pt), e.traseras = Math.max(e.traseras, aj.tNoche * pt * .5);
+  // amanecer de la entrada: si alguien baja antes de que termine, el recorrido manda
+  const na = aj.alba * (1 - suave(.05, .5, R.progreso('portada', sActual))); if (na > 0 || aj.luz > 0) { e.noche = Math.max(e.noche, na); e.faros = Math.max(e.faros * (1 - na), aj.luz * na); } e.destello = aj.luz * na;
   // giro libre en el taller
   aj.giroV *= Math.exp(-dt * 4); if (!$('#orbita').matches(':active')) aj.giro += aj.giroV * dt * 6; if (pt < .02) aj.giro = aj.alza = 0; e.giroCam = aj.giro * pt; e.py += aj.alza * pt; if (E.alto < 520) e.sy += .17 * pt;
   // carrera
@@ -147,7 +150,7 @@ function cuadro(ms) {
   if (nivelAnt > .42 && nivel < nivelAnt - .012 && Math.random() < .35) llama = 1; llama *= Math.exp(-dt * 13); calor += ((nivel > .35 ? 1 : 0) - calor) * dt * (nivel > .35 ? .9 : .35); e.escape = calor * .8 * suave(.2, .6, e.noche); e.fuego = llama * .9; if (seccion === 'motor') e.tiembla = nivel * .0025;
   const n = Math.round(nivel * barras.length); if (n !== prendidas) { prendidas = n; barras.forEach((b, i) => { b.setAttribute('opacity', i < n ? 1 : .22); b.setAttribute('fill', i < n && i > 22 ? '#f5b50a' : '#fbe9c6'); }); }
   if (quieto) e.tiembla = 0;
-  E.dibuja(dt, reloj, quieto ? 0 : 1 - pt); ponPines(e);
+  E.dibuja(dt, reloj, quieto ? 0 : (1 - pt) * aj.mano); ponPines(e);
   // calidad según la fluidez real
   cuadros++; if (cuadros > 60 && dtReal < .09) { lentos = lentos * .97 + (dtReal > .024 ? .03 : 0); if (lentos > .6 && E.dpr > .8) { E.calidad(Math.max(.75, E.dpr * .82)); lentos = 0; cuadros = 0; } }
 }
@@ -170,10 +173,15 @@ function irA(id, ya = false) { const z = R.zonas[id]; if (!z) return; const y = 
 $$('.linea a, .barra a, .saltar').forEach(a => a.addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', a.hash); irA(a.hash.slice(1)); if (a.classList.contains('saltar')) { $('#ficha').tabIndex = -1; $('#ficha').focus({ preventScroll: true }); } }));
 
 // ---------- entrada ----------
-const prueba = new URLSearchParams(location.search).has('prueba');
-gsap.to(carga, { v: 1, duration: prueba ? 0 : .6, onUpdate: pintaCarga, overwrite: true, onComplete: () => {
-  document.body.classList.remove('cargando'); document.body.classList.add('listo'); lenis?.start(); mideDOM();
-  gsap.to(aj, { intro: 1, duration: prueba || quieto ? 0 : 2.6, delay: prueba ? 0 : .7, ease: 'power3.inOut' });
-  if (location.hash) irA(location.hash.slice(1), true);
-} });
+// La carga termina en 765, se estira el LT y se funde con la misma imagen en 3D: ahí parpadean los faros, amanece y se abren las puertas
+await carga.fin(prueba || !E);
+const cuerpo = document.body.classList; cuerpo.remove('cargando'); cuerpo.add('listo'); lenis?.start(); mideDOM(); setTimeout(carga.quita, 700);
+if (location.hash) irA(location.hash.slice(1), true);
+if (directo || !E) { cuerpo.add('entra'); aj.alba = 0; aj.intro = aj.mano = 1; } else {
+  gsap.timeline({ delay: .5 })
+    .to(aj, { luz: 1, duration: .07 }).to(aj, { luz: .08, duration: .12 }).to(aj, { luz: 1, duration: .07 }, '+=.08')
+    .add(() => cuerpo.add('entra'), '+=.1').to(aj, { mano: 1, duration: 1.2 }, '<')
+    .to(aj, { alba: 0, duration: 2.4, ease: 'power2.inOut' }, '<.15')
+    .to(aj, { intro: 1, duration: 2.4, ease: 'power3.inOut' }, '<.45').set(aj, { luz: 0 });
+}
 if (import.meta.env.DEV || prueba) window.app = { E, R, aj, carrera, suelta, get s() { return sActual; }, salta(id, f) { const z = R.zonas[id], y = z.y + f * z.h; lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); sActual = y; } };

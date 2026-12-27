@@ -37,10 +37,31 @@ p { text-wrap: pretty; }
 main, .pie { position: relative; }
 
 /* ---------- carga ---------- */
-#carga { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; background: var(--asfalto); transition: clip-path 1.1s cubic-bezier(.76, 0, .2, 1); clip-path: inset(0); }
-#carga p { font: 800 clamp(2rem, 7vw, 6rem)/1 var(--rotulo); font-stretch: 150%; font-variant-numeric: tabular-nums; }
-#carga i { height: 6px; margin-top: 1.4rem; background: var(--ambar); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); }
-.listo #carga { clip-path: inset(0 0 100% 0); pointer-events: none; }
+/* Mismo encuadre que la portada de noche; las medidas las pone src/carga.js */
+#carga { --curva: cubic-bezier(.22, .61, .3, 1); position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 20; overflow: clip; background: linear-gradient(#04050b, #0b0912 calc(var(--hor, 50%) - 9%), #1b1015 var(--hor, 50%), #17120f calc(var(--hor, 50%) + 1.5%), #251d19 78%, #16110f); transition: opacity .6s linear; }
+#carga > *, #carga .rotulo > *, #carga img { position: absolute; }
+#carga .rotulo { fill: var(--ambar); }
+#carga .rueda { top: 0; height: 100%; overflow-y: clip; }
+#carga svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#carga .rueda svg { will-change: transform; }
+#carga .cola { top: 0; height: 100%; transform: scaleX(0); transform-origin: 0 50%; transition: transform .75s cubic-bezier(.16, 1, .3, 1); will-change: transform; }
+#carga.larga .cola { transform: none; }
+#carga img { width: 100%; height: 100%; }
+#carga .coche i { position: absolute; inset: 66% -1% -16% -4%; background: radial-gradient(closest-side, #000e 35%, #0008 65%, #0000); }
+#carga i + img { filter: brightness(0); }
+#carga img:last-child { opacity: var(--v, 0); transition: opacity var(--seg, .7s) var(--curva); will-change: opacity; }
+#carga .trazo { inset: 0; clip-path: var(--trazo); background: var(--ambar); }
+#carga > .trazo { opacity: .2; }
+#carga .lleno { inset: 0; overflow: clip; } /* dos desplazamientos opuestos: la línea se llena sin moverse */
+#carga .lleno, #carga .lleno .trazo { transition: transform var(--seg, .7s) var(--curva); transform: translate3d(calc((var(--v, 0) - 1) * 100%), 0, 0); will-change: transform; }
+#carga .lleno .trazo { position: absolute; transform: translate3d(calc((1 - var(--v, 0)) * 100%), 0, 0); }
+#carga .estado { left: var(--lado); bottom: calc(100lvh - 100svh + clamp(5.2rem, 11svh, 7rem)); transition: opacity .3s; }
+#carga.llena .estado { opacity: 0; }
+.listo #carga { opacity: 0; pointer-events: none; }
+/* la portada espera a que se enciendan los faros */
+.barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: opacity .9s, color .4s; }
+#portada .bloque > :nth-child(2) { transition-delay: .15s; } #portada .bloque > :nth-child(3) { transition-delay: .3s; }
+body:not(.entra) :is(.barra, .linea, #portada .fijo > .baja, #portada .bloque > *) { opacity: 0; }
 
 /* ---------- barra y línea de avance ---------- */
 .barra { position: fixed; z-index: 10; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 1.1rem var(--lado); color: var(--sobre, var(--crema)); transition: color .4s; pointer-events: none; }
@@ -179,5 +200,5 @@ h2 { font-size: clamp(1.75rem, 3.5vw, 3.7rem); line-height: 1.02; font-stretch: 
   body { font-size: .82rem; line-height: 1.35; } h1, h2 { font-size: 1.5rem; } .bloque > * + * { margin-top: .5rem; } .cifra { font-size: 3rem; } .ahorro :is(th, td) { padding: .1rem 0; } .boton { min-height: 40px; padding: .45rem 1rem; } .abajo { bottom: 1.4rem; } .arriba, .centro { top: 3.6rem; }
   .linaje { top: 4rem; } .kmh { font-size: 4rem; } #pines, .baja { display: none; } .taller { padding-block: .6rem; gap: .4rem 1rem; } .taller .opciones button { min-height: 36px; padding: .25rem .5rem; } #op-pintura button { width: 32px; height: 32px; } .taller .titulo p { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { #carga { transition: opacity .3s; } .listo #carga { opacity: 0; clip-path: none; } }
+@media (prefers-reduced-motion: reduce) { #carga { transition-duration: .3s; } .barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: none !important; } }
 .sin3d .baja { display: block; max-width: 18rem; } .sin3d #orbita { display: none; }

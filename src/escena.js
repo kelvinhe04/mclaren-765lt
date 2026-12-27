@@ -27,7 +27,7 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
   const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera(30, 1, .04, 260);
 
   // ---------- descargas ----------
-  const pesos = {}, suma = (k, v) => { pesos[k] = v; avance((pesos.carro ?? 0) * .7 + (pesos.cielo ?? 0) * .15 + (pesos.suelo ?? 0) * .15); };
+  const pesos = {}, suma = (k, v) => { pesos[k] = v; avance((pesos.carro ?? 0) * .44 + (pesos.cielo ?? 0) * .1 + (pesos.suelo ?? 0) * .1); };
   const tex = u => new THREE.TextureLoader().loadAsync(u);
   const [gltf, tCielo, tAs, tAsN, tPiso, tGrande] = await Promise.all([
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('765lt.glb', e => suma('carro', e.loaded / (e.total || 2.43e6))),
@@ -35,6 +35,10 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
     tex('asfalto.webp'), tex('asfalto-n.webp').then(t => (suma('suelo', 1), t)),
     texturaTexto('LONGTAIL', { w: 2048, h: 256 }), texturaTexto('765LT', { w: 2048, h: 640, peso: 900, ancho: innerWidth < innerHeight ? 'semi-condensed' : 'ultra-expanded' }),
   ]);
+
+  // Entre tramos pesados se suelta el hilo para que la pantalla de carga avance
+  const respira = () => new Promise(r => { if (document.hidden) return r(); const t = setTimeout(r, 900); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(); })); });
+ avance(.76, .9, 'Encendiendo las luces'); await respira();
 
   // ---------- luz ----------
   const { cielo, dia, pm } = creaCielo(renderer, tCielo, GIRO);
@@ -48,6 +52,7 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
 
   // ---------- carro ----------
   // El material se decide por el nombre del nodo (parte_material_zona): el compresor funde los materiales iguales.
+ await respira();
   const originales = {}, tipo = o => o.name.split('_')[1];
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
@@ -84,7 +89,7 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
     transparent: true, depthWrite: false, uniforms: { t: { value: tGrande.textura }, op: { value: 0 }, uNoche: U.uNoche, tinta: { value: new THREE.Color(1.5, .82, .06) } },
     vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform sampler2D t; uniform float op, uNoche; uniform vec3 tinta; varying vec2 v; void main() { float a = texture2D(t, v).r; vec3 c = tinta;
-      gl_FragColor = vec4(mix(c, vec3(.35, .5, .55), uNoche), a * op); }`,
+      gl_FragColor = vec4(mix(c, vec3(1.3, .36, -.03), uNoche), a * op); }`, // de noche sube la exposición: este tono da el ámbar de la carga
   })); grande.renderOrder = -6; escena.add(grande);
   const aire = creaAire(), balizas = creaBalizas(); escena.add(aire.malla, balizas.malla);
   const fuego = new THREE.Group(), mFuego = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { f: { value: 0 }, t: U.uTiempo },
@@ -97,6 +102,12 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
   const haces = new THREE.Group(); // luz de los faros sobre el asfalto
   const focoI = new THREE.SpotLight('#fff1dc', 0, 26, .42, .8, 1.3), focoD = focoI.clone();
   for (const [f, x] of [[focoI, .74], [focoD, -.74]]) { f.position.set(x, .62, 2.0); f.target.position.set(x * 1.6, -.3, 9); haces.add(f, f.target); } escena.add(haces);
+  // destello de los faros al encenderse, siempre de cara a la cámara
+  const mDestello = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { f: { value: 0 } },
+    vertexShader: 'varying vec2 v; void main() { v = position.xy * 2.; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.); c.xy += position.xy * vec2(3.4, 1.5); gl_Position = projectionMatrix * c; }',
+    fragmentShader: `uniform float f; varying vec2 v; void main() { vec2 q = v * vec2(1.7, .75); float d = length(q), borde = smoothstep(1., .55, length(v));
+      float a = exp(-d * d * 520.) * 6. + exp(-d * 11.) * .9 + exp(-abs(q.y) * 120.) * exp(-abs(q.x) * 2.6) * .9; gl_FragColor = vec4(vec3(1., .93, .82) * a * f * borde, 1.); }` });
+  const destellos = new THREE.Group(); for (const x of [.83, -.83]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mDestello); m.position.set(x, .585, 1.9); m.frustumCulled = false; destellos.add(m); } destellos.renderOrder = 7; escena.add(destellos);
 
   // ---------- postproceso ----------
   const comp = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: esMovil ? 2 : 4 });
@@ -121,6 +132,7 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
     renderer.toneMappingExposure = e.exposicion * mezcla(.62, 1, e.noche); U.uTiempo.value = tiempo; U.uNoche.value = e.noche; U.uFaros.value = e.faros * mezcla(2.2, 5, e.noche); U.uTraseras.value = e.traseras * 3.4; U.uDisco.value = e.disco; U.uEscape.value = e.escape;
     U.uLuzNoche.value = 1.55; sol.intensity = 2.4 * (1 - e.noche) ** 2; sol.shadow.autoUpdate = sol.intensity > .01; // las luces nunca se ocultan: cambiar su número recompila todos los materiales
     focoI.intensity = focoD.intensity = e.faros * e.noche * 34;
+    mDestello.uniforms.f.value = e.destello || 0; destellos.visible = e.destello > .004;
     // puertas
     const ab = e.puertas * 74 * Math.PI / 180;
     P.puertaI.quaternion.setFromAxisAngle(EJE.I, ab); P.puertaD.quaternion.setFromAxisAngle(EJE.D, ab);
@@ -149,10 +161,14 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
     grande.position.set(tx, y + h / 2, tz).addScaledVector(d, dist); grande.scale.set(w, h, 1); grande.lookAt(grande.position.clone().sub(d)); grande.userData.y = grande.position.y;
   }
   mide(); addEventListener('resize', mide);
-  // Precalienta: dibuja una vez con todo encendido para que nada se compile a mitad del recorrido
-  const limpio = { ...e };
-  for (const caso of [{ puertas: 1 }, { noche: .5, puertas: .5, aleron: 2, aire: 1, carriles: 1, faros: 1, traseras: 1, fuego: 1, vel: 1, disco: 1, escape: 1, texto: 1, kmh: 100 }, { noche: 1, vel: .5, carriles: 1 }]) { Object.assign(e, limpio, caso); dibuja(1 / 60, 0, 0); }
-  Object.assign(e, limpio, { kmh: 0 });
+  // Precalienta: compila todo, en paralelo si la tarjeta puede, y dibuja una vez con todo encendido para que nada se compile a mitad del recorrido
+ avance(.92, 1.5); await respira();
+  const limpio = { ...e }, compila = async (que, cam, a) => { renderer.setRenderTarget(a); const listo = renderer.compileAsync(que, cam); renderer.setRenderTarget(null); await listo.catch(() => {}); };
+  for (const o of [fuego, balizas.malla, aire.malla, grande, destellos]) o.visible = true;
+  await Promise.all([compila(escena, camara, comp.inputBuffer), ...comp.passes.slice(1).map((p, i, l) => compila(p.scene, p.camera, i === l.length - 1 ? null : comp.outputBuffer))]);
+ avance(.97, .8); await respira();
+  for (const caso of [{ puertas: 1 }, { noche: .5, puertas: .5, aleron: 2, aire: 1, carriles: 1, faros: 1, traseras: 1, fuego: 1, destello: 1, vel: 1, disco: 1, escape: 1, texto: 1, kmh: 100 }, { noche: 1, vel: .5, carriles: 1 }]) { Object.assign(e, limpio, caso); dibuja(1 / 60, 0, 0); await respira(); }
+  Object.assign(e, limpio, { kmh: 0, destello: 0 });
   return { renderer, escena, camara, carro, P, ruedas, suelo, sol, grande, planta, estado: e, raton, dibuja, mide, comp, bloom, U, dirSol,
     calidad(d) { dpr = d; mide(); }, get dpr() { return dpr; }, get ancho() { return ancho; }, get alto() { return alto; } };
 }

@@ -23,10 +23,14 @@
   <a class="saltar" href="#ficha">Ir a la ficha técnica</a>
   <canvas id="lienzo" aria-hidden="true"></canvas>
 
-  <div id="carga" role="status" aria-live="polite">
-    <p><span id="carga-n">000</span> de 765</p>
-    <i></i>
+  <div id="carga" role="progressbar" aria-label="Cargando la página" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="rotulo"></div>
+    <div class="coche"><i></i><img src="/carga.webp" alt=""><img src="/carga.webp" alt=""></div>
+    <div class="trazo"></div>
+    <div class="lleno"><div class="trazo"></div></div>
+    <p class="estado">Bajando el carro</p>
   </div>
+  <!--carga-->
 
   <header class="barra">
     <a href="#portada">765LT</a>
