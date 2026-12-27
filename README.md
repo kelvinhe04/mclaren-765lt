@@ -29,6 +29,7 @@ npm run publicar
 | `src/escena.js` | Carga el carro, las luces y los efectos |
 | `src/materiales.js` | Pintura, carbono, vidrio, luces y frenos |
 | `src/pista.js` | Cielo, asfalto, texto pintado, balizas y sombra |
+| `src/cabina.js` | Tapicería, botones y pantallas de la cabina |
 | `src/aire.js` | Líneas de aire calculadas con el perfil del modelo |
 | `src/motor.js` | Sonido |
 | `src/main.js` | Scroll, botones, carrera y taller |
@@ -55,4 +56,4 @@ Cifras del comunicado de McLaren recogidas por [Supercars.net](https://www.super
 | [Cursor Bibata Modern Amber](https://github.com/ful1e5/Bibata_Cursor), copia de la licencia en `src/cursor/LICENSE` | Abdulkaiz Khatri | GPL-3.0 |
 | Letras Anybody y Archivo | Sus autores en Google Fonts | OFL |
 
-`public/765lt.glb` es una versión modificada del modelo (puertas, alerón y piezas separadas, materiales nuevos) y se comparte con la misma licencia CC BY-NC-SA 4.0, sin fines comerciales. Las fotos solo se redujeron de tamaño y conservan su licencia. El favicon es un recorte de la foto de la franja de carbono, de MrWalkr, y sigue con su licencia CC BY-SA 4.0.
+`public/765lt.glb` es una versión modificada del modelo (puertas, alerón y piezas separadas, materiales nuevos, sombra de contacto calculada) y se comparte con la misma licencia CC BY-NC-SA 4.0, sin fines comerciales. Las fotos solo se redujeron de tamaño y conservan su licencia. El favicon es un recorte de la foto de la franja de carbono, de MrWalkr, y sigue con su licencia CC BY-SA 4.0.

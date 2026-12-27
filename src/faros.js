@@ -21,7 +21,7 @@ export function creaFaros() {
         vec3 a = (modelViewMatrix * vec4(position, 1.)).xyz, b = (modelViewMatrix * vec4(fin, 1.)).xyz; vec2 d = b.xy - a.xy; largo = length(d); vec2 eje = largo > .001 ? d / largo : vec2(1., 0.); float r = dato.x; tipo = dato.y;
         p = vec2(mix(-r, largo + r, esq.x), esq.y * r); vec3 c = mix(a, b, clamp(p.x / max(largo, .001), 0., 1.)); c.xy = a.xy + eje * p.x + vec2(-eje.y, eje.x) * p.y;
         // el faro alumbra hacia delante y hacia afuera: visto desde atrás o tapado por el morro no deslumbra
-        vec3 haz = normalize(vec3(.5 * dato.z, .1, .86)), aCam = normalize(cameraPosition - (modelMatrix * vec4(position, 1.)).xyz); ve = smoothstep(.45, .8, dot(haz, aCam)); gl_Position = projectionMatrix * vec4(c, 1.);
+        vec3 haz = normalize(vec3(.35 * dato.z, .1, .93)), aCam = normalize(cameraPosition - (modelMatrix * vec4(position, 1.)).xyz); ve = smoothstep(.6, .85, dot(haz, aCam)); gl_Position = projectionMatrix * vec4(c, 1.);
       }`,
     fragmentShader: `uniform float uFaros; varying vec2 p; varying float largo, ve, tipo;
       void main() {

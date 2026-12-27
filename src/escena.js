@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BlendFunction, BloomEffect, Effect, EffectComposer, EffectPass, NoiseEffect, RenderPass, ToneMappingEffect, ToneMappingMode, VignetteEffect } from 'postprocessing';
 import { creaMateriales, U } from './materiales.js';
+import { creaPantallas } from './cabina.js';
 import { creaBalizas, creaCielo, creaEstudio, creaSombra, creaSuelo, texturaTexto } from './pista.js';
 import { creaAire } from './aire.js';
 import { creaFaros } from './faros.js';
@@ -31,7 +32,7 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
   const pesos = {}, suma = (k, v) => { pesos[k] = v; avance((pesos.carro ?? 0) * .44 + (pesos.cielo ?? 0) * .1 + (pesos.suelo ?? 0) * .1); };
   const tex = u => new THREE.TextureLoader().loadAsync(u);
   const [gltf, tCielo, tAs, tAsN, tPiso, tGrande] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('765lt.glb', e => suma('carro', e.loaded / (e.total || 2.43e6))),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('765lt.glb', e => suma('carro', e.loaded / (e.total || 2.79e6))),
     tex(esMovil ? 'circuito-m.webp' : 'circuito.webp').then(t => (suma('cielo', 1), t)),
     tex('asfalto.webp'), tex('asfalto-n.webp').then(t => (suma('suelo', 1), t)),
     texturaTexto('LONGTAIL', { w: 2048, h: 256 }), texturaTexto('765LT', { w: 2048, h: 640, peso: 900, ancho: innerWidth < innerHeight ? 'semi-condensed' : 'ultra-expanded' }),
@@ -42,7 +43,7 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
  avance(.76, .9, 'Encendiendo las luces'); await respira();
 
   // ---------- luz ----------
-  const { cielo, dia, pm } = creaCielo(renderer, tCielo, GIRO);
+  const { cielo, dia, pm } = creaCielo(renderer, tCielo, GIRO, esMovil ? 1024 : 2048);
   escena.add(cielo); escena.environment = dia; escena.environmentRotation.y = GIRO;
   U.uEnvNoche.value = creaEstudio(pm); pm.dispose();
   const sol = new THREE.DirectionalLight('#ffd3a0', 2.4), a = .628 - GIRO;
@@ -73,6 +74,8 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
   });
   for (const o of carro.children) { P[o.name] = o; o.userData.base = o.position.clone(); }
   for (const o of P.cuerpo.children) { o.userData.base = o.position.clone(); trozos.push(o); }
+  const brillo = { value: 1 }, pantallas = creaPantallas(brillo); carro.add(pantallas);
+  for (const p of pantallas.children) { p.material.envMap = dia; p.material.envMapRotation.y = GIRO; }
   escena.add(carro);
   const ruedas = ['ruedaDI', 'ruedaDD', 'ruedaTI', 'ruedaTD'].map(n => P[n]);
 
@@ -126,14 +129,14 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
   }
   function dibuja(dt = 1 / 60, tiempo = 0, k = 1) {
     renderer.toneMappingExposure = e.exposicion * mezcla(.62, 1, e.noche); U.uTiempo.value = tiempo; U.uNoche.value = e.noche; U.uFaros.value = e.faros * mezcla(2.2, 5, e.noche); U.uTraseras.value = e.traseras * 3.4; U.uDisco.value = e.disco; U.uEscape.value = e.escape;
-    U.uLuzNoche.value = 1.55; sol.intensity = 2.4 * (1 - e.noche) ** 2; sol.shadow.autoUpdate = sol.intensity > .01; // las luces nunca se ocultan: cambiar su número recompila todos los materiales
+    U.uLuzNoche.value = 1.55; brillo.value = mezcla(1.9, 1.1, e.noche) / e.exposicion; U.uPuertas.value = limita(e.puertas, 0, 1); sol.intensity = 2.4 * (1 - e.noche) ** 2; sol.shadow.autoUpdate = sol.intensity > .01; // las luces nunca se ocultan: cambiar su número recompila todos los materiales
     focoI.intensity = focoD.intensity = e.faros * e.noche * 34;
     destellos.visible = e.faros > .004;
     // puertas
     const ab = e.puertas * 74 * Math.PI / 180;
     P.puertaI.quaternion.setFromAxisAngle(EJE.I, ab); P.puertaD.quaternion.setFromAxisAngle(EJE.D, ab);
     // desarme
-    const x = e.explota; for (const o of trozos) { const d = DESARMA[o.name.replace('cuerpo_', '')]; if (d) o.position.set(o.userData.base.x + d[0] * x, o.userData.base.y + d[1] * x, o.userData.base.z + d[2] * x); }
+    const x = e.explota; for (const o of trozos) { const d = DESARMA[o.name.replace('cuerpo_', '').replace(/^rejilla\d/, 'rejilla')]; if (d) o.position.set(o.userData.base.x + d[0] * x, o.userData.base.y + d[1] * x, o.userData.base.z + d[2] * x); }
     destellos.position.copy(faroMalla.position);
     P.puertaI.position.copy(P.puertaI.userData.base); P.puertaI.position.x += 1.05 * x; P.puertaI.position.y += .12 * x; P.puertaD.position.copy(P.puertaD.userData.base); P.puertaD.position.x -= 1.05 * x; P.puertaD.position.y += .12 * x;
     for (const r of ruedas) { r.position.copy(r.userData.base); r.position.x += Math.sign(r.userData.base.x) * .85 * x; }

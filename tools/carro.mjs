@@ -7,6 +7,7 @@ import { dedup, meshopt, prune, textureCompress, weld } from '@gltf-transform/fu
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync, writeFileSync } from 'node:fs';
+import { oclusion } from './oclusion.mjs';
 
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
@@ -17,7 +18,7 @@ const LARGO = 4.6; // metros
 // Nombre corto de cada material original
 const MATERIALES = [
   ['Paint_', 'pintura'], ['Carbon1M', 'carbonoMate'], ['Carbon1', 'carbono'], ['Coloured', 'negro'],
-  ['Grille', 'rejilla'], ['Interior', 'interior'], ['Light', 'faros'], ['ManufacturerPlate', 'placa'],
+  ...[1, 2, 3, 4, 5, 6].map(i => [`Grille${i}`, `rejilla${i}`]), ['Interior', 'interior'], ['Light', 'faros'], ['ManufacturerPlate', 'placa'],
   ['SeatBelt', 'cinturon'], ['SpecularTint', 'tinte'], ['WindowInside', 'vidrioDentro'], ['Window', 'vidrio'],
   ['BadgeA', 'insignia'], ['Base_', 'base'], ['Wheel1A', 'rueda'], ['Calliper', 'pinza'],
 ];
@@ -139,6 +140,9 @@ for (const d of partes.values()) if (!/^rueda/.test(d.parte)) for (let t = 0; t 
 }
 writeFileSync('src/perfil.json', JSON.stringify({ NX, NY, NZ, alto: Array.from(alto, x => Math.round(x * 1000)), ancho: Array.from(ancho, x => Math.round(x * 1000)) }));
 
+// ---------- sombra de contacto ----------
+const t0 = Date.now(); await oclusion([...partes.values()]); console.log('sombra de contacto en', ((Date.now() - t0) / 1000).toFixed(1), 's');
+
 // ---------- documento nuevo ----------
 const doc = new Document(), buf = doc.createBuffer(), escena = doc.createScene('765LT');
 doc.getRoot().getAsset().extras = { autor: 'Ddiaz Design', licencia: 'CC BY-NC-SA 4.0', fuente: 'https://sketchfab.com/3d-models/2022-mclaren-765lt-7c1940823fe94e05b7ced7de8ff9fe48' };
@@ -160,6 +164,7 @@ for (const d of partes.values()) {
     .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(Float32Array.from(d.N)).setBuffer(buf))
     .setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(d.I)).setBuffer(buf));
   prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(Float32Array.from(d.U)).setBuffer(buf));
+  prim.setAttribute('_SOMBRA', doc.createAccessor().setType('VEC2').setArray(d.S).setNormalized(true).setBuffer(buf));
   nodos.get(d.parte).addChild(doc.createNode(`${d.parte}_${d.nombre}`).setMesh(doc.createMesh(d.nombre).addPrimitive(prim)));
 }
 doc.createExtension(EXTMeshoptCompression).setRequired(true);

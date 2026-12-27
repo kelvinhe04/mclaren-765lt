@@ -8,10 +8,10 @@ const DECODIFICA = `vec3 luz(vec3 c, float y) { c = c * c * c * 6.; float h = (y
   vec3 tinte = mix(vec3(1.22, .92, .58), vec3(.72, .90, 1.10), smoothstep(-.02, .75, h));
   return c * mix(vec3(1.), tinte, smoothstep(-.10, .02, h)); }`;
 
-export function creaCielo(renderer, textura, giro) {
+export function creaCielo(renderer, textura, giro, lado = 2048) {
   textura.colorSpace = THREE.NoColorSpace; textura.wrapS = THREE.RepeatWrapping; textura.anisotropy = 8;
   // versión lineal para los reflejos
-  const rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, depthBuffer: false });
+  const rt = new THREE.WebGLRenderTarget(lado, lado / 2, { type: THREE.HalfFloatType, depthBuffer: false });
   const paso = new THREE.ShaderMaterial({
     uniforms: { t: { value: textura } }, depthTest: false,
     vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -102,7 +102,7 @@ export function creaSuelo({ asfalto, normales, sombra, texto }) {
       gPint = max(max(linea, carril), letra) * gasto;
       diffuseColor.rgb = mix(diffuseColor.rgb, linea > max(carril, letra) ? ambar : crema, gPint * .92);
       vec2 su = p / 7. + .5; gSomb = 0.;
-      if (su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1.) gSomb = texture2D(uSombra, su).r * uSombraFuerza;
+      if (su.x > 0. && su.x < 1. && su.y > 0. && su.y < 1.) { vec2 k = texture2D(uSombra, su).rg; gSomb = (1. - (1. - min(1., k.r * 1.12)) * (1. - k.g * .85)) * uSombraFuerza; }
       diffuseColor.rgb *= 1. - gSomb * .94;
       diffuseColor.a = smoothstep(34., 9., length(p * vec2(1., mix(1., .55, uCarriles))));`,
     rugosidad: 'roughnessFactor = mix(roughnessFactor, .55, gPint * .5); roughnessFactor = mix(roughnessFactor, .34 + .3 * as.g * 9., uMojado);',
@@ -135,12 +135,13 @@ export function creaSombra(renderer) {
   const n = 512, op = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat };
   const a = new THREE.WebGLRenderTarget(n, n, op), b = new THREE.WebGLRenderTarget(n, n, { ...op, depthBuffer: false });
   const cam = new THREE.OrthographicCamera(-3.5, 3.5, 3.5, -3.5, 0, 1.1); cam.position.y = 0; cam.up.set(0, 0, 1); cam.lookAt(0, 1, 0);
+  // r: el carro entero, muy difusa; g: solo lo que toca el piso, casi nítida
   const prof = new THREE.ShaderMaterial({ side: THREE.DoubleSide,
     vertexShader: 'varying float y; void main() { vec4 w = modelMatrix * vec4(position, 1.); y = w.y; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: 'varying float y; void main() { gl_FragColor = vec4(vec3(pow(clamp(1. - y / .75, 0., 1.), 1.6)), 1.); }' });
+    fragmentShader: 'varying float y; void main() { gl_FragColor = vec4(pow(clamp(1. - y / .75, 0., 1.), 1.6), smoothstep(.16, .0, y), 0., 1.); }' });
   const borra = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: null }, d: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-    fragmentShader: `uniform sampler2D t; uniform vec2 d; varying vec2 v; void main() { float s = 0., k = 0.; for (int i = -8; i <= 8; i++) { float w = exp(-float(i * i) / 34.); s += texture2D(t, v + d * float(i)).r * w; k += w; } gl_FragColor = vec4(vec3(s / k), 1.); }` });
+    fragmentShader: `uniform sampler2D t; uniform vec2 d; varying vec2 v; void main() { vec2 s = vec2(0.); float k = 0.; for (int i = -8; i <= 8; i++) { float w = exp(-float(i * i) / 34.); s += vec2(texture2D(t, v + d * float(i)).r, texture2D(t, v + d * float(i) * .3).g) * w; k += w; } gl_FragColor = vec4(s / k, 0., 1.); }` });
   const e = new THREE.Scene(); e.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), borra)); const c0 = new THREE.Camera();
   return {
     textura: a.texture,

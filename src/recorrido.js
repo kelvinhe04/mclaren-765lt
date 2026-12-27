@@ -5,7 +5,7 @@ const cam = (p, t, fov, sx = 0, sy = 0) => ({ px: p[0], py: p[1], pz: p[2], tx: 
 
 export const PORTADA = cam([4.9, .95, 6.4], [.1, .62, 0], 28, 0, -.085);
 export const CLAVES = [
-  ['portada', 0, { ...PORTADA, puertas: 1, grande: 1, noche: 0, faros: .25, explota: 0, texto: 0, textoLargo: .1, aleron: 0, carriles: 0, traseras: 0, aire: 0, disco: 0, subeGrande: 0 }],
+  ['portada', 0, { ...PORTADA, puertas: 1, grande: 1, noche: 0, faros: .25, explota: 0, texto: 0, textoLargo: .1, aleron: 0, carriles: 0, traseras: 0, aire: 0, disco: 0, subeGrande: 0, exposicion: 1 }],
   ['portada', .35, { ...PORTADA, subeGrande: .6 }],
   ['portada', .8, { grande: 1, subeGrande: 4 }], ['portada', 1, { grande: 0 }],
 
@@ -14,9 +14,9 @@ export const CLAVES = [
   ['interior', .38, cam([.37, 1.0, -.12], [.26, .80, .8], 68, -.13, .0)],
   ['interior', .68, cam([.28, 1.0, -.16], [.04, .78, .8], 68, -.13, .0)],
   ['interior', .84, cam([-1.35, 1.04, -.25], [-.05, .78, .12], 56)],
-  ['interior', .8, { puertas: 1, faros: .25 }],
+  ['interior', .02, { exposicion: 1 }], ['interior', .24, { exposicion: 1.7 }], ['interior', .8, { puertas: 1, faros: .25, exposicion: 1.7 }], // dentro, la cámara se abre como en una foto de cabina
 
-  ['longtail', 0, cam([-4.4, 1.25, .4], [0, .6, .05], 36)], ['longtail', 0, { texto: 0 }],
+  ['longtail', 0, cam([-4.4, 1.25, .4], [0, .6, .05], 36)], ['longtail', 0, { texto: 0, exposicion: 1 }],
   ['longtail', .14, { puertas: 0, texto: 0, textoLargo: .1 }],
   ['longtail', .26, { ...cam([-7.4, 2.35, .15], [-.75, .3, .05], 36, 0, -.12), texto: 1 }],
   ['longtail', .72, { ...cam([-7.4, 2.35, -.1], [-.75, .3, -.05], 36, 0, -.12), texto: 1, textoLargo: 1 }],

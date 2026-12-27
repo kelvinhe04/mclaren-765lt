@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { materialCabina } from './cabina.js';
 
 // Valores compartidos por todos los materiales: se cambian aquí una vez por cuadro.
 export const U = {
@@ -7,6 +8,7 @@ export const U = {
   uLuzDia: { value: 1 },
   uLuzNoche: { value: 1 },
   uTiempo: { value: 0 },
+  uPuertas: { value: 1 },
   uFaros: { value: 0 },
   uTraseras: { value: 0 },
   uDisco: { value: 0 },
@@ -35,25 +37,39 @@ THREE.ShaderChunk[CHUNK] = LEE + THREE.ShaderChunk[CHUNK].replace(/textureLod\( 
 // Los cuatro módulos LED del faro, medidos en la malla: metros, lado +x (el otro es su reflejo)
 export const MODULOS = [[.722, .588, 1.700], [.752, .596, 1.678], [.790, .606, 1.660], [.834, .612, 1.645]];
 
-export function prepara(m, { cabeza = '', color = '', emision = '', rugosidad = '', normal = '', uniforms = {}, posicion = false, tapado = 0 } = {}) {
+const preparaBase = prepara;
+export function prepara(m, { cabeza = '', color = '', emision = '', rugosidad = '', metal = '', normal = '', luces = '', final = '', uniforms = {}, posicion = false, tapado = 0, sombra = false, minimo = 0 } = {}) {
   if (tapado) posicion = true; // zonas bajas: el propio carro les tapa el cielo
   const tapa = `reflectedLight.indirectSpecular *= mix(${(1 - tapado).toFixed(2)}, 1., smoothstep(.12, .62, vMundo.y));`;
+  // La sombra de contacto viene calculada en cada vértice: tapa la luz del entorno y, según el brillo, también los reflejos
+  const contacto = `{ float s = max(mix(${minimo.toFixed(2)}, 1., vSombra), gLibre), nv = saturate(dot(normal, geometryViewDir)), r = saturate(pow(nv + s, exp2(-16. * material.roughness - 1.)) - 1. + s);
+    reflectedLight.indirectDiffuse *= s; reflectedLight.indirectSpecular *= r;
+    #ifdef USE_CLEARCOAT
+      clearcoatSpecularIndirect *= saturate(pow(nv + s, .35) - 1. + s);
+    #endif
+  }\n`;
   m.defines = { ...m.defines, MEZCLA_ENV: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, uniforms);
+    let arriba = cabeza; Object.assign(s.uniforms, U, uniforms);
     if (posicion) {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; varying vec3 vLocal;')
-        .replace('#include <project_vertex>', '#include <project_vertex>\nvLocal = transformed; vMundo = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      cabeza = 'varying vec3 vMundo; varying vec3 vLocal;\n' + cabeza.replace(/^varying vec3 vMundo; varying vec3 vLocal;\n/, '');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo; varying vec3 vLocal; varying vec3 vNLocal;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvLocal = transformed; vNLocal = normal; vMundo = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      arriba = 'varying vec3 vMundo; varying vec3 vLocal; varying vec3 vNLocal;\n' + arriba;
     }
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + cabeza)
+    if (sombra) {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 _sombra; uniform float uPuertas; varying float vSombra;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSombra = mix(_sombra.x, _sombra.y, uPuertas);');
+      arriba = 'varying float vSombra; float gLibre = 0.;\n' + arriba; // gLibre: 1 en los espejos, que no se oscurecen
+    }
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + arriba)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + metal)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + luces)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + color)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rugosidad)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normal)
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + (tapado ? tapa : ''))
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + (sombra ? contacto : '') + (tapado ? tapa : '') + final)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emision);
   };
-  const clave = [cabeza, color, emision, rugosidad, normal, posicion, tapado].join('|');
+  const clave = [cabeza, color, emision, rugosidad, metal, normal, luces, final, posicion, tapado, sombra, minimo].join('|');
   m.customProgramCacheKey = () => clave;
   return m;
 }
@@ -82,48 +98,63 @@ export const pintura = {
   uBrillo: { value: new THREE.Color(PINTURAS.turquesa.brillo) },
 };
 
+// Sarga 2x2: cada mechón es un cilindro acostado, en una dirección o en la otra, y por eso unos brillan y otros no
 function tejidoCarbono() {
-  const n = 128, c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = c.height = n;
-  const img = g.createImageData(n, n), k = 16;
+  const n = 256, k = 32, lienzo = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; }, a = lienzo(), b = lienzo(), ga = a.getContext('2d'), gb = b.getContext('2d'), A = ga.createImageData(n, n), B = gb.createImageData(n, n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = Math.floor(x / k), j = Math.floor(y / k), arriba = ((i + j) % 4 + 4) % 4 < 2; // sarga 2x2
-    const u = (arriba ? (y % k) : (x % k)) / k, h = arriba ? 1 : 0;
-    const v = 95 + h * 70 + Math.sin(u * Math.PI) * 60 + (Math.random() - .5) * 26, o = (y * n + x) * 4;
-    img.data[o] = img.data[o + 1] = img.data[o + 2] = v; img.data[o + 3] = 255;
+    const arriba = (((Math.floor(x / k) + Math.floor(y / k)) % 4) + 4) % 4 < 2, t = ((arriba ? x : y) % k + .5) / k * 2 - 1, hebra = Math.sin((arriba ? x : y) * 2.1) * .5 + (Math.random() - .5) * .8, v = 205 - Math.abs(t) ** 5 * 120 + hebra * 16, o = (y * n + x) * 4, s = t * .42 + hebra * .05;
+    A.data[o] = A.data[o + 1] = A.data[o + 2] = v; A.data[o + 3] = B.data[o + 3] = 255;
+    B.data[o] = 128 + (arriba ? s : 0) * 127; B.data[o + 1] = 128 + (arriba ? 0 : s) * 127; B.data[o + 2] = 255 * Math.sqrt(1 - s * s);
   }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  ga.putImageData(A, 0, 0); gb.putImageData(B, 0, 0);
+  return [a, b].map((c, i) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; t.colorSpace = i ? THREE.NoColorSpace : THREE.SRGBColorSpace; return t; });
 }
 
 export function creaMateriales(originales) {
-  const M = {}, o = n => originales[n] ?? {}, tejido = tejidoCarbono();
+  const prepara = (m, op = {}) => preparaBase(m, { sombra: true, ...op }); // todas las piezas del carro traen su sombra de contacto
+  const M = {}, o = n => originales[n] ?? {}, fibra = tejidoCarbono();
   const fis = p => new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...p }), est = p => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, ...p });
 
   M.pintura = prepara(fis({ color: 0xffffff, metalness: .55, roughness: .34, clearcoat: .85, clearcoatRoughness: .03, envMapIntensity: .95 }), {
     posicion: true, uniforms: pintura,
-    cabeza: `uniform vec3 uFrente, uBorde, uBrillo;${RUIDO}`,
+    cabeza: `uniform vec3 uFrente, uBorde, uBrillo; uniform float uPuertas; float gDentro;${RUIDO}`,
     color: `float mira = saturate(dot(normalize(vNormal) * (gl_FrontFacing ? 1. : -1.), normalize(vViewPosition)));
       diffuseColor.rgb = mix(uBorde, uFrente, smoothstep(.12, .78, mira));
-      diffuseColor.rgb = mix(diffuseColor.rgb, uBrillo, .22 * pow(mira, 6.));`,
-    normal: `{ vec3 celda = floor(vLocal * 900.); float lejos = smoothstep(9., 2., length(vViewPosition));
-      vec3 h = azar3(celda) - .5; normal = normalize(normal + h * .16 * lejos); }`,
+      diffuseColor.rgb = mix(diffuseColor.rgb, uBrillo, .22 * pow(mira, 6.));
+      // con la puerta cerrada, el marco que asoma por el parabrisas va forrado de negro
+      gDentro = (1. - uPuertas) * step(abs(vMundo.x), .67) * step(.8, vMundo.y) * step(abs(vMundo.z - .2), .7) * smoothstep(.05, .3, -vNLocal.x * sign(vMundo.x)); diffuseColor.rgb *= 1. - gDentro * .97;`,
+    final: 'reflectedLight.indirectSpecular *= 1. - gDentro; reflectedLight.directSpecular *= 1. - gDentro; clearcoatSpecularIndirect *= 1. - gDentro; clearcoatSpecularDirect *= 1. - gDentro;',
+    // escamas metálicas de medio milímetro: de cerca chispean y de lejos se funden en un brillo liso
+    normal: `{ vec3 q = vLocal * 2100.; float k = smoothstep(1.1, .3, length(fwidth(q))); if (k > 0.) { vec3 h = azar3(floor(q)) - .5; normal = normalize(normal + h * .13 * k); } }`,
   });
 
-  const carbono = (r, cc) => prepara(fis({ color: 0x8b9094, metalness: .35, roughness: r, clearcoat: cc, clearcoatRoughness: .12, specularIntensity: .5, envMapIntensity: .7, map: tejido }), {
-    tapado: .8, color: 'diffuseColor.rgb *= .16;', rugosidad: 'roughnessFactor *= mix(1.25, .7, sampledDiffuseColor.r);',
-  });
-  M.carbono = carbono(.42, .6);
-  M.carbonoMate = carbono(.5, .3);
-  M.negro = prepara(est({ color: 0x0b0c0d, roughness: .5, metalness: .1, envMapIntensity: .8 }), { tapado: .75 });
-  M.base = prepara(est({ color: 0x08090a, roughness: .75, metalness: .2, envMapIntensity: .6 }), { tapado: .7 });
-  M.rejilla = prepara(est({ color: 0x9a9da0, roughness: .5, metalness: .5, map: o('rejilla').map, normalMap: o('rejilla').normalMap }));
-  M.interior = prepara(est({ color: 0xffffff, roughness: .74, metalness: .05, envMapIntensity: .55, map: o('interior').map, normalMap: o('interior').normalMap }));
+  // veces: cuántas repeticiones extra necesita cada pieza para que el mechón mida unos dos milímetros, como el de verdad
+  const carbono = (r, cc, veces) => { const [map, normalMap] = fibra.map(t => { const c = t.clone(); c.repeat.setScalar(veces); return c; }); return prepara(fis({ color: 0xffffff, metalness: 0, roughness: r, clearcoat: cc, clearcoatRoughness: .09, specularIntensity: .6, map, normalMap, normalScale: new THREE.Vector2(.55, .55) }), {
+    tapado: .35, color: 'diffuseColor.rgb *= .030;',
+  }); };
+  M.carbono = carbono(.40, .75, 2);
+  M.carbonoMate = carbono(.46, .22, 1.5);
+  // Los cristales de los tres espejos son parte de esta pieza: se reconocen por su sitio (metros) y porque miran hacia atrás
+  M.negro = prepara(est({ color: 0x0b0c0d, roughness: .42, metalness: 0 }), { tapado: .4,
+    color: `{ vec3 q = vec3(abs(vLocal.x), vLocal.yz); bool centro = q.x < .108 && q.y > .995 && q.y < 1.055 && q.z > .345 && q.z < .424, lado = q.x > .095 && q.x < .272 && q.y > -.034 && q.y < .082 && q.z > -.42 && q.z < -.337;
+      if (vNLocal.z < -.6 && (centro || lado)) { gLibre = 1.; diffuseColor.rgb = vec3(.8, .82, .84); } }`,
+    rugosidad: 'if (gLibre > 0.) roughnessFactor = .03;', metal: 'metalnessFactor = max(metalnessFactor, gLibre);' });
+  M.base = prepara(est({ color: 0x08090a, roughness: .8, metalness: 0 }), { tapado: .4 });
+  // Rejillas: el agujero no refleja nada, así se ve hondo y no pintado
+  const rejilla = (k, { color = 0x5c5e60, r = .42, m = 0, corte = [.004, .011] } = {}) => { const { map, normalMap } = o('rejilla' + k); if (map) map.anisotropy = 16; if (normalMap) normalMap.anisotropy = 16; return prepara(est({ color, roughness: r, metalness: m, map, normalMap }), {
+    cabeza: 'float gBarra;', color: `gBarra = smoothstep(${corte[0].toFixed(4)}, ${corte[1].toFixed(4)}, sampledDiffuseColor.g); diffuseColor.rgb *= gBarra;`,
+    final: 'reflectedLight.directSpecular *= gBarra; reflectedLight.indirectSpecular *= gBarra;' }); };
+  M.rejilla1 = rejilla(1); M.rejilla2 = rejilla(2, { color: 0x1c1d1e, r: .55, corte: [.02, .06] }); M.rejilla3 = rejilla(3, { corte: [.02, .08] }); M.rejilla4 = rejilla(4, { color: 0x141516, r: .75, corte: [.05, .2] }); M.rejilla5 = rejilla(5, { corte: [.015, .05] });
+  M.interior = materialCabina(o('interior'));
+  M.rejilla6 = materialCabina(o('rejilla6'), true);
   M.cinturon = prepara(est({ color: 0x1a1c1e, roughness: .8 }));
   M.tinte = prepara(est({ color: 0x050607, roughness: .3, normalMap: o('tinte').normalMap }));
-  M.insignia = prepara(est({ color: 0xffffff, roughness: .4, metalness: .3, map: o('insignia').map, normalMap: o('insignia').normalMap }));
+  // El letrero de la marca viene sobre un rectángulo: se recorta y quedan solo las letras, en cromo oscuro
+  M.insignia = prepara(est({ color: 0xffffff, roughness: .4, metalness: .3, map: o('insignia').map, normalMap: o('insignia').normalMap }), {
+    cabeza: 'float gCromo;', color: `gCromo = step(.56, vMapUv.y) * step(sampledDiffuseColor.r, .03); if (gCromo > 0. && sampledDiffuseColor.r < .0123) discard;
+      if (vMapUv.y > .3 && vMapUv.y < .485) { vec2 n = abs(texture2D(normalMap, vNormalMapUv).rg - .5); if (max(n.x, n.y) < .05) discard; gCromo = 1.; } // el de atrás solo tiene las letras en el relieve
+      if (gCromo > 0.) diffuseColor.rgb = vec3(.09, .092, .096);`,
+    rugosidad: 'if (gCromo > 0.) roughnessFactor = .24;', metal: 'if (gCromo > 0.) metalnessFactor = 1.;' });
   M.placa = prepara(est({ color: 0xffffff, roughness: .55, map: o('placa').map }));
   M.faros = prepara(est({ color: 0xffffff, roughness: .22, metalness: .1, map: o('faros').map }), {
     posicion: true, cabeza: 'uniform float uFaros, uTraseras;',
@@ -133,24 +164,26 @@ export function creaMateriales(originales) {
       totalEmissiveRadiance += vMundo.z > 0. ? vec3(1., .965, .91) * (l + led) * uFaros : vec3(1., .035, .015) * (l + .02) * uTraseras; }`,
   });
   const vidrio = (c, op) => prepara(fis({ color: c, roughness: .02, metalness: 0, transparent: true, opacity: op, depthWrite: false, envMapIntensity: 1.3, specularIntensity: 1 }), {
+    sombra: false, // sus bordes van dentro del sello: esa sombra se estiraría por toda la ventana
     color: `float fr = pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); diffuseColor.a = mix(diffuseColor.a, .92, fr);`,
   });
   M.vidrio = vidrio(0x0a0d0e, .42);
   M.vidrioDentro = vidrio(0x0a0d0e, .12);
+  // En el metal pulido la sombra baja menos: casi todo lo que se ve es reflejo
   M.escape = prepara(est({ color: 0x8f8a86, roughness: .3, metalness: 1 }), {
-    posicion: true, cabeza: 'uniform float uEscape;',
+    minimo: .85, posicion: true, cabeza: 'uniform float uEscape;',
     color: `{ float k = smoothstep(-2.24, -2.06, vMundo.z); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.55, .32, .12), vec3(.12, .2, .5), smoothstep(.35, .9, k)), .55 * k * (1. - uEscape * .5)); }`,
     emision: 'totalEmissiveRadiance += vec3(1., .16, .02) * uEscape * smoothstep(-2.23, -2.02, vMundo.z) * 1.1;',
   });
-  M.rin = prepara(fis({ color: RINES.negro.c, roughness: .34, metalness: RINES.negro.m, clearcoat: .6, clearcoatRoughness: .1 }));
+  M.rin = prepara(fis({ color: RINES.negro.c, roughness: .34, metalness: RINES.negro.m, clearcoat: .6, clearcoatRoughness: .1 }), { minimo: .55 });
   M.llanta = prepara(est({ color: 0xffffff, roughness: .86, metalness: 0, map: o('rueda').map, normalMap: o('rueda').normalMap }), { color: 'diffuseColor.rgb = diffuseColor.rgb * .55 + .004;' });
-  M.disco = prepara(est({ color: 0xffffff, roughness: .5, metalness: .55, map: o('rueda').map }), {
-    posicion: true, cabeza: 'uniform float uDisco;',
-    color: 'diffuseColor.rgb = diffuseColor.rgb * 1.6 + .01;',
+  M.disco = prepara(est({ color: 0xffffff, roughness: .42, metalness: .25, map: o('rueda').map }), {
+    minimo: .3, posicion: true, cabeza: 'uniform float uDisco;',
+    color: 'diffuseColor.rgb = diffuseColor.rgb * 4.2 + .015;',
     emision: `{ float r = length(vLocal.yz); totalEmissiveRadiance += vec3(1., .075, .006) * uDisco * mix(.25, 1., smoothstep(.09, .18, r)) * smoothstep(.215, .2, r) * (.5 + diffuseColor.g * 1.4) * 1.05; }`,
   });
-  M.tornillo = prepara(est({ color: 0x9a8f86, roughness: .28, metalness: 1 }));
-  M.logo = prepara(est({ color: 0xffffff, roughness: .5, map: o('rueda').map }));
+  M.tornillo = prepara(est({ color: 0x9a8f86, roughness: .28, metalness: 1 }), { posicion: true, color: 'if (length(vLocal.yz) < .032) diffuseColor.rgb = vec3(.012);' }); // la tapa del centro es negra
+  M.logo = prepara(est({ color: 0x17181a, roughness: .3, metalness: .4 }));
   M.pinza = prepara(fis({ color: PINZAS.negro.c, roughness: .35, metalness: .1, clearcoat: .8 }));
   return M;
 }
