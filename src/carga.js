@@ -5,7 +5,13 @@
 (() => {
   const D = __DATOS__;
   const $ = s => document.querySelector(s), caja = $('#carga'), rotulo = $('#carga .rotulo'), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PASO = 1.1, SUAVE = 'cubic-bezier(.22, .61, .3, 1)', pausa = ms => new Promise(r => setTimeout(r, ms));
+  const PASO = 1.1, SUAVE = 'cubic-bezier(.35, .35, .45, 1)', pausa = ms => new Promise(r => setTimeout(r, ms));
+
+  // Solo un enlace compartido a una sección se salta la entrada; al recargar, la portada empieza siempre desde el principio
+  const seccion = location.hash.slice(1), enlace = !!seccion && seccion !== 'portada' && performance.getEntriesByType('navigation')[0]?.type !== 'reload';
+  history.scrollRestoration = 'manual'; // si no, el navegador vuelve solo a la altura de antes
+  if (seccion && !enlace) history.replaceState(null, '', location.pathname + location.search);
+  const RITMO = enlace ? 1.2 : 3.4; // segundos que tarda como mínimo en ir de 000 a 765, aunque todo esté en caché
 
   // ---------- odómetro: tres tiras del 0 al 9, más otro 0 para dar la vuelta ----------
   const letra = (c, x, y) => `<path transform="translate(${x - D.letras[c].x[0]} ${y})" d="${D.letras[c].d}"/>`;
@@ -20,11 +26,11 @@
   const y = p => `translate3d(0, ${-p / 11 * 100}%, 0)`;
   function gira(r, meta, seg, remate) {
     const ya = r.an ? r.a0 + (r.a1 - r.a0) * (r.an.effect.getComputedTiming().progress ?? 1) : r.a1; let a = ya; if (meta === r.a1 && !remate) return;
-    const vueltas = Math.ceil(seg * 3); if (meta - a > vueltas * 10) a += Math.floor((meta - a) / 10 - vueltas) * 10; // más rápido que eso solo parpadea
+    const vueltas = Math.ceil(seg * 2.2); if (meta - a > vueltas * 10) a += Math.floor((meta - a) / 10 - vueltas) * 10; // más rápido que eso solo parpadea
     const largo = Math.max(meta - a, 1e-4), fin = remate ? .8 : 1, k = []; let base = Math.floor(a / 10) * 10; k.push({ offset: 0, transform: y(a - base) });
     for (; base + 10 < meta; base += 10) { const o = (base + 10 - a) / largo * fin; k.push({ offset: o, transform: y(10) }, { offset: o, transform: y(0) }); }
-    if (remate) k.push({ offset: fin, transform: y(meta - base + .07) }); k.push({ offset: 1, transform: y(meta - base) });
-    const an = r.tira.animate(k, { duration: quieto ? 0 : seg * 1000, easing: remate ? 'cubic-bezier(.3, .5, .4, 1)' : SUAVE, fill: 'forwards' }); r.an?.cancel(); Object.assign(r, { a0: a, a1: meta, an });
+    if (remate) k.push({ offset: fin, transform: y(meta - base + .05) }); k.push({ offset: 1, transform: y(meta - base) });
+    const an = r.tira.animate(k, { duration: quieto ? 0 : seg * 1000, easing: SUAVE, fill: 'forwards' }); r.an?.cancel(); Object.assign(r, { a0: a, a1: meta, an });
   }
 
   // ---------- encuadre: la misma cámara que PORTADA en recorrido.js y ajustaCamara en main.js ----------
@@ -44,16 +50,21 @@
   }
   encuadra(); addEventListener('resize', encuadra);
 
-  let v = 0, ultimo = 0; const pinta = seg => { caja.style.setProperty('--seg', (quieto ? 0 : seg) + 's'); caja.style.setProperty('--v', v); caja.setAttribute('aria-valuenow', Math.round(v * 100)); };
+  // por dónde va de verdad lo que se ve: la meta puede ir muy por delante
+  let v = 0, v0 = 0, ultimo = 0, compas; const visto = () => v0 + (v - v0) * (compas?.effect.getComputedTiming().progress ?? 1);
+  const lleva = (nv, seg) => { v0 = visto(); v = nv; compas?.cancel(); compas = rotulo.animate([{}, {}], { duration: seg * 1000, easing: SUAVE, fill: 'forwards' }); };
+  const pinta = seg => { caja.style.setProperty('--seg', (quieto ? 0 : seg) + 's'); caja.style.setProperty('--v', v); caja.setAttribute('aria-valuenow', Math.round(v * 100)); };
   window.carga = {
+    enlace,
     // v: avance de 0 a 1; seg: cuánto se calcula que tarda en llegar; txt: qué está haciendo
     avance(nv, seg, txt) {
       if (txt) $('#carga .estado').textContent = txt; if (nv <= v || (!seg && performance.now() - ultimo < 120)) return;
-      v = nv; ultimo = performance.now(); seg ??= .7; const n = Math.round(v * 765); for (const r of ruedas) gira(r, Math.floor(n / r.div), seg); pinta(seg);
+      ultimo = performance.now(); seg = Math.max(seg ?? .7, (nv - visto()) * RITMO); lleva(nv, seg); const n = Math.round(v * 765); for (const r of ruedas) gira(r, Math.floor(n / r.div), seg); pinta(seg);
     },
     async fin(ya) {
-      v = 1; caja.classList.add('llena'); if (quieto || ya) { ruedas.forEach(r => gira(r, Math.floor(765 / r.div), 0, true)); pinta(0); return; }
-      pinta(.8); ruedas.forEach((r, i) => gira(r, Math.floor(765 / r.div), .7 + i * .15, true)); await pausa(820); caja.classList.add('larga'); await pausa(520);
+      caja.classList.add('llena'); if (quieto || ya) { v = 1; ruedas.forEach(r => gira(r, Math.floor(765 / r.div), 0, true)); pinta(0); return; }
+      const seg = Math.max(1, (1 - visto()) * RITMO); lleva(1, seg); pinta(seg); ruedas.forEach((r, i) => gira(r, Math.floor(765 / r.div), seg + i * .15, true));
+      await pausa(seg * 1000 + 250); caja.classList.add('larga'); await pausa(enlace ? 500 : 1250);
     },
     quita() { removeEventListener('resize', encuadra); caja.remove(); },
   };

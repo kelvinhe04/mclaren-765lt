@@ -168,6 +168,9 @@ export async function creaEscena(lienzo, avance = () => {}, { giro = GIRO } = {}
   await Promise.all([compila(escena, camara, comp.inputBuffer), ...comp.passes.slice(1).map((p, i, l) => compila(p.scene, p.camera, i === l.length - 1 ? null : comp.outputBuffer))]);
  avance(.97, .8); await respira();
   for (const caso of [{ puertas: 1 }, { noche: .5, puertas: .5, aleron: 2, aire: 1, carriles: 1, faros: 1, traseras: 1, fuego: 1, destello: 1, vel: 1, disco: 1, escape: 1, texto: 1, kmh: 100 }, { noche: 1, vel: .5, carriles: 1 }]) { Object.assign(e, limpio, caso); dibuja(1 / 60, 0, 0); await respira(); }
+  // Antes de mostrar nada se cronometra el amanecer, que es lo más pesado de la portada, y se ajusta la nitidez para que vaya fluido
+  const gl = renderer.getContext(), punto = new Uint8Array(4), cronometra = () => { let m = 1e3; for (let i = 0; i < 4; i++) { const t0 = performance.now(); Object.assign(e, limpio, { noche: .5, puertas: .3 + i * .1, destello: 1, faros: 1 }); dibuja(1 / 60, 0, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, punto); m = Math.min(m, performance.now() - t0); } return m; };
+  for (let i = 0; i < 2; i++) { const ms = cronometra(); if (ms < 14 || dpr <= .85) break; dpr = Math.max(.85, dpr * Math.sqrt(12.5 / ms)); mide(); await respira(); }
   Object.assign(e, limpio, { kmh: 0, destello: 0 });
   return { renderer, escena, camara, carro, P, ruedas, suelo, sol, grande, planta, estado: e, raton, dibuja, mide, comp, bloom, U, dirSol,
     calidad(d) { dpr = d; mide(); }, get dpr() { return dpr; }, get ancho() { return ancho; }, get alto() { return alto; } };

@@ -13,7 +13,6 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const limita = THREE.MathUtils.clamp, mezcla = THREE.MathUtils.lerp, suave = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
 const es = (n, d = 0) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
-if (!location.hash) history.scrollRestoration = 'manual';
 
 // ---------- carga ----------
 // La pantalla de carga vive en carga.js, incrustada en el HTML
@@ -27,7 +26,7 @@ lenis?.stop();
 
 // ---------- ajustes que mandan sobre el recorrido ----------
 // intro: puertas de la entrada; alba: noche con la que empieza la portada; luz: faros de la entrada; mano: cuánto sigue la cámara al ratón
-const directo = quieto || prueba || !!location.hash, aj = { intro: directo ? 1 : 0, alba: directo ? 0 : 1, luz: 0, mano: directo ? 1 : 0, puertas: 1, tPuertas: 0, tAleron: 0, tNoche: 0, ala: 1, giro: 0, giroV: 0, alza: 0 };
+const directo = quieto || prueba || carga.enlace, aj = { intro: directo ? 1 : 0, alba: directo ? 0 : 1, luz: 0, mano: directo ? 1 : 0, puertas: 1, tPuertas: 0, tAleron: 0, tNoche: 0, ala: 1, giro: 0, giroV: 0, alza: 0 };
 const mueve = (k, v, d = 1.4) => gsap.to(aj, { [k]: v, duration: quieto ? 0 : d, ease: 'power3.inOut', overwrite: 'auto' });
 
 $('#puertas').onclick = e => { const abrir = aj.pideAbrir === false; aj.pideAbrir = abrir; e.currentTarget.textContent = abrir ? 'Cerrar las puertas' : 'Abrir las puertas'; mueve('puertas', abrir ? 1 : 0, 1.8); };
@@ -125,12 +124,13 @@ function ajustaCamara(e) {
 }
 
 // ---------- bucle ----------
-let reloj = 0, previo = 0, lentos = 0, cuadros = 0, sActual = scrollY;
+let entrada = null, reloj = 0, previo = 0, lentos = 0, cuadros = 0, sActual = scrollY;
 function cuadro(ms) {
   requestAnimationFrame(cuadro);
   const dtReal = Math.min(.1, (ms - previo) / 1000 || .016), dt = Math.min(dtReal, .05); previo = ms; if (document.hidden) return;
   lenis?.raf(ms); reloj += dt;
   const s = lenis ? lenis.scroll : scrollY; domScroll(s); if (!E) return;
+  if (entrada && s > 60) document.body.classList.add('entra'); // si alguien baja, los textos no esperan
   sActual = quieto ? s : sActual + (s - sActual) * (1 - Math.exp(-dt * 14)); avanzaCarrera(dt);
   const cz = R.zonas.calle; if (s > cz.y + 4 && s + alto < cz.y + cz.h - 4) { E.suelo.u.uAvance.value = 0; return; } // tapado por las fotos
   const e = E.estado; R.lee(sActual, e); e.seccion = seccion;
@@ -152,7 +152,8 @@ function cuadro(ms) {
   if (quieto) e.tiembla = 0;
   E.dibuja(dt, reloj, quieto ? 0 : (1 - pt) * aj.mano); ponPines(e);
   // calidad según la fluidez real
-  cuadros++; if (cuadros > 60 && dtReal < .09) { lentos = lentos * .97 + (dtReal > .024 ? .03 : 0); if (lentos > .6 && E.dpr > .8) { E.calidad(Math.max(.75, E.dpr * .82)); lentos = 0; cuadros = 0; } }
+  // durante la entrada no se toca: cambiar la resolución se nota como un tirón
+  if (!entrada) cuadros++; if (cuadros > 60 && dtReal < .09) { lentos = lentos * .97 + (dtReal > .024 ? .03 : 0); if (lentos > .6 && E.dpr > .8) { E.calidad(Math.max(.75, E.dpr * .82)); lentos = 0; cuadros = 0; } }
 }
 function ponPines(e) {
   const x = suave(.6, 1, e.explota); for (const p of pines) {
@@ -170,18 +171,20 @@ requestAnimationFrame(cuadro);
 // Los enlaces llevan al punto de la sección donde ya se ve completa
 const PUNTO = { interior: .42, longtail: .3, peso: .5, motor: .42, salida: .3, aire: .24, taller: .3 };
 function irA(id, ya = false) { const z = R.zonas[id]; if (!z) return; const y = z.y + z.h * (PUNTO[id] ?? 0); lenis ? lenis.scrollTo(y, { immediate: ya, duration: 2.4 }) : scrollTo(0, y); }
-$$('.linea a, .barra a, .saltar').forEach(a => a.addEventListener('click', e => { e.preventDefault(); history.replaceState(null, '', a.hash); irA(a.hash.slice(1)); if (a.classList.contains('saltar')) { $('#ficha').tabIndex = -1; $('#ficha').focus({ preventScroll: true }); } }));
+$$('.linea a, .barra a, .saltar').forEach(a => a.addEventListener('click', e => { e.preventDefault(); irA(a.hash.slice(1)); if (a.classList.contains('saltar')) { $('#ficha').tabIndex = -1; $('#ficha').focus({ preventScroll: true }); } }));
 
 // ---------- entrada ----------
 // La carga termina en 765, se estira el LT y se funde con la misma imagen en 3D: ahí parpadean los faros, amanece y se abren las puertas
 await carga.fin(prueba || !E);
-const cuerpo = document.body.classList; cuerpo.remove('cargando'); cuerpo.add('listo'); lenis?.start(); mideDOM(); setTimeout(carga.quita, 700);
-if (location.hash) irA(location.hash.slice(1), true);
+const cuerpo = document.body.classList; cuerpo.remove('cargando'); cuerpo.add('listo'); lenis?.start(); mideDOM(); setTimeout(carga.quita, 1500);
+if (carga.enlace) irA(location.hash.slice(1), true); else scrollTo(0, 0);
 if (directo || !E) { cuerpo.add('entra'); aj.alba = 0; aj.intro = aj.mano = 1; } else {
-  gsap.timeline({ delay: .5 })
-    .to(aj, { luz: 1, duration: .07 }).to(aj, { luz: .08, duration: .12 }).to(aj, { luz: 1, duration: .07 }, '+=.08')
-    .add(() => cuerpo.add('entra'), '+=.1').to(aj, { mano: 1, duration: 1.2 }, '<')
-    .to(aj, { alba: 0, duration: 2.4, ease: 'power2.inOut' }, '<.15')
-    .to(aj, { intro: 1, duration: 2.4, ease: 'power3.inOut' }, '<.45').set(aj, { luz: 0 });
+  // los faros asoman, se apagan y encienden del todo; con ellos llegan los textos y, después, el amanecer y las puertas
+  entrada = gsap.timeline({ delay: 1.3, onComplete: () => { entrada = null; } })
+    .to(aj, { luz: .5, duration: .18, ease: 'power2.out' }).to(aj, { luz: .05, duration: .32, ease: 'power2.in' })
+    .to(aj, { luz: 1, duration: .8, ease: 'power2.out' }, '+=.2')
+    .add(() => cuerpo.add('entra'), '<.35').to(aj, { mano: 1, duration: 3, ease: 'sine.inOut' }, '<')
+    .to(aj, { alba: 0, duration: 4.4, ease: 'sine.inOut' }, '<1')
+    .to(aj, { intro: 1, duration: 3.6, ease: 'power2.inOut' }, '<1.3').set(aj, { luz: 0 });
 }
 if (import.meta.env.DEV || prueba) window.app = { E, R, aj, carrera, suelta, get s() { return sActual; }, salta(id, f) { const z = R.zonas[id], y = z.y + f * z.h; lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); sActual = y; } };

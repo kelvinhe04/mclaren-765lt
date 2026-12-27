@@ -38,13 +38,13 @@ main, .pie { position: relative; }
 
 /* ---------- carga ---------- */
 /* Mismo encuadre que la portada de noche; las medidas las pone src/carga.js */
-#carga { --curva: cubic-bezier(.22, .61, .3, 1); position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 20; overflow: clip; background: linear-gradient(#04050b, #0b0912 calc(var(--hor, 50%) - 9%), #1b1015 var(--hor, 50%), #17120f calc(var(--hor, 50%) + 1.5%), #251d19 78%, #16110f); transition: opacity .6s linear; }
+#carga { --curva: cubic-bezier(.35, .35, .45, 1); position: fixed; inset: 0 0 auto; height: 100lvh; z-index: 20; overflow: clip; background: linear-gradient(#04050b, #0b0912 calc(var(--hor, 50%) - 9%), #1b1015 var(--hor, 50%), #17120f calc(var(--hor, 50%) + 1.5%), #251d19 78%, #16110f); transition: opacity 1.3s cubic-bezier(.45, 0, .4, 1); }
 #carga > *, #carga .rotulo > *, #carga img { position: absolute; }
 #carga .rotulo { fill: var(--ambar); }
 #carga .rueda { top: 0; height: 100%; overflow-y: clip; }
 #carga svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #carga .rueda svg { will-change: transform; }
-#carga .cola { top: 0; height: 100%; transform: scaleX(0); transform-origin: 0 50%; transition: transform .75s cubic-bezier(.16, 1, .3, 1); will-change: transform; }
+#carga .cola { top: 0; height: 100%; transform: scaleX(0); transform-origin: 0 50%; transition: transform 1.1s cubic-bezier(.5, 0, .1, 1); will-change: transform; }
 #carga.larga .cola { transform: none; }
 #carga img { width: 100%; height: 100%; }
 #carga .coche i { position: absolute; inset: 66% -1% -16% -4%; background: radial-gradient(closest-side, #000e 35%, #0008 65%, #0000); }
@@ -59,9 +59,9 @@ main, .pie { position: relative; }
 #carga.llena .estado { opacity: 0; }
 .listo #carga { opacity: 0; pointer-events: none; }
 /* la portada espera a que se enciendan los faros */
-.barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: opacity .9s, color .4s; }
-#portada .bloque > :nth-child(2) { transition-delay: .15s; } #portada .bloque > :nth-child(3) { transition-delay: .3s; }
-body:not(.entra) :is(.barra, .linea, #portada .fijo > .baja, #portada .bloque > *) { opacity: 0; }
+.barra, .linea, #portada .fijo > .baja, #portada .bloque > * { transition: opacity 1.5s ease-in-out, color .8s; }
+#portada .bloque > :nth-child(2) { transition-delay: .25s; } #portada .bloque > :nth-child(3) { transition-delay: .5s; }
+body:not(.entra) :is(.barra, .linea, #portada .fijo > .baja, #portada .bloque > *) { opacity: .001; will-change: opacity; } /* no del todo a cero: así ya quedan pintados y no hay tirón al aparecer */
 
 /* ---------- barra y línea de avance ---------- */
 .barra { position: fixed; z-index: 10; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 1.1rem var(--lado); color: var(--sobre, var(--crema)); transition: color .4s; pointer-events: none; }
