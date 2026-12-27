@@ -131,6 +131,9 @@ export function creaMateriales(originales) {
   // veces: cuántas repeticiones extra necesita cada pieza para que el mechón mida unos dos milímetros, como el de verdad
   const carbono = (r, cc, veces) => { const [map, normalMap] = fibra.map(t => { const c = t.clone(); c.repeat.setScalar(veces); return c; }); return prepara(fis({ color: 0xffffff, metalness: 0, roughness: r, clearcoat: cc, clearcoatRoughness: .09, specularIntensity: .6, map, normalMap, normalScale: new THREE.Vector2(.55, .55) }), {
     tapado: .35, color: 'diffuseColor.rgb *= .030;',
+    // el hueco del faro queda hundido en el morro: ahí no llegan los reflejos del entorno
+    final: `{ vec3 q = vec3(abs(vLocal.x), vLocal.yz); float hueco = smoothstep(.40, .43, q.y) * smoothstep(.68, .65, q.y) * smoothstep(1.50, 1.56, q.z) * smoothstep(.30, .36, q.x) * smoothstep(.95, .92, q.x);
+      clearcoatSpecularIndirect *= 1. - .85 * hueco; reflectedLight.indirectSpecular *= 1. - .6 * hueco; }`,
   }); };
   M.carbono = carbono(.40, .75, 2);
   M.carbonoMate = carbono(.46, .22, 1.5);
