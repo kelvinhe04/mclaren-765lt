@@ -13,6 +13,7 @@ export const U = {
   uTraseras: { value: 0 },
   uDisco: { value: 0 },
   uEscape: { value: 0 },
+  uLlama: { value: 0 },
 };
 
 // El entorno del circuito y el del estudio nocturno conviven: cada material mezcla los dos.
@@ -32,6 +33,11 @@ const CHUNK = 'envmap_physical_pars_fragment', LEE = `
 #endif
 `;
 THREE.ShaderChunk[CHUNK] = LEE + THREE.ShaderChunk[CHUNK].replace(/textureLod\( envMap, envMapRotation \* (\w+), /g, 'leeEnv($1, ');
+
+// La única luz puntual es la del fuego del escape y no lleva mapa de sombras: el propio carro la tapa hacia adelante
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('pointLight.distance, pointLight.decay );', 'pointLight.distance, pointLight.decay ) * smoothstep( 1.5, .75, - dot( viewMatrix[ 2 ].xyz, lVector ) );');
+// Con el fuego o los faros apagados, su luz ni se calcula
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/(get(?:Point|Spot)LightInfo\([\s\S]*?)RE_Direct\(/g, '$1if ( directLight.visible ) RE_Direct(');
 
 // Prepara un material para mezclar entornos y, si hace falta, le añade código propio.
 // Los cuatro módulos LED del faro, medidos en la malla: metros, lado +x (el otro es su reflejo)
@@ -77,6 +83,13 @@ export function prepara(m, { cabeza = '', color = '', emision = '', rugosidad = 
 const RUIDO = `
 float azar(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 vec3 azar3(vec3 p) { return vec3(azar(p), azar(p + 19.7), azar(p + 47.3)); }`;
+
+// Las letras de atrás, recortadas de la textura de la insignia: una plantilla con bordes suaves que se lee también de lejos
+function letrero(img) {
+  const w = 512, h = 92, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, -294); const d = g.getImageData(0, 0, w, h);
+  for (let i = 0; i < w * h; i++) { const x = i % w, y = Math.floor(i / w), r = d.data[i * 4], ajeno = r > 45 || y < 4 || x < 370 && y > 58 || x < 445 && y > 78; d.data[i * 4] = ajeno ? 0 : Math.min(255, Math.max(0, (r - 26) / 7 * 255)); }
+  g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; return t;
+}
 
 // Pinturas: el color de frente y el que asoma en los bordes, como en una perlada real.
 export const PINTURAS = {
@@ -153,11 +166,11 @@ export function creaMateriales(originales) {
   M.cinturon = prepara(est({ color: 0x1a1c1e, roughness: .8 }));
   M.tinte = prepara(est({ color: 0x050607, roughness: .3, normalMap: o('tinte').normalMap }));
   // El letrero de la marca viene sobre un rectángulo: se recorta y quedan solo las letras, en cromo oscuro
-  M.insignia = prepara(est({ color: 0xffffff, roughness: .4, metalness: .3, map: o('insignia').map, normalMap: o('insignia').normalMap }), {
-    cabeza: 'float gCromo;', color: `gCromo = step(.56, vMapUv.y) * step(sampledDiffuseColor.r, .03); if (gCromo > 0. && sampledDiffuseColor.r < .0123) discard;
-      if (vMapUv.y > .3 && vMapUv.y < .485) { vec2 n = abs(texture2D(normalMap, vNormalMapUv).rg - .5); if (max(n.x, n.y) < .05) discard; gCromo = 1.; } // el de atrás solo tiene las letras en el relieve
+  M.insignia = prepara(est({ color: 0xffffff, roughness: .4, metalness: .3, map: o('insignia').map, normalMap: o('insignia').normalMap, alphaToCoverage: true }), {
+    cabeza: 'float gCromo; bool gAtras; uniform sampler2D uLetras;', uniforms: { uLetras: { value: letrero(o('insignia').map.image) } }, color: `gCromo = step(.56, vMapUv.y) * step(sampledDiffuseColor.r, .03); if (gCromo > 0. && sampledDiffuseColor.r < .0123) discard;
+      gAtras = vMapUv.y > .3 && vMapUv.y < .485; if (gAtras) { diffuseColor.a = texture2D(uLetras, vec2(vMapUv.x, (vMapUv.y - .304) / .179)).r; if (diffuseColor.a < .02) discard; gCromo = 1.; }
       if (gCromo > 0.) diffuseColor.rgb = vec3(.09, .092, .096);`,
-    rugosidad: 'if (gCromo > 0.) roughnessFactor = .24;', metal: 'if (gCromo > 0.) metalnessFactor = 1.;' });
+    rugosidad: 'if (gCromo > 0.) roughnessFactor = .24;', metal: 'if (gCromo > 0.) metalnessFactor = 1.;', normal: 'if (gAtras) normal = nonPerturbedNormal;' });
   M.placa = prepara(est({ color: 0xffffff, roughness: .55, map: o('placa').map }));
   M.faros = prepara(est({ color: 0xffffff, roughness: .22, metalness: .1, map: o('faros').map }), {
     posicion: true, cabeza: 'uniform float uFaros, uTraseras;',
@@ -174,9 +187,13 @@ export function creaMateriales(originales) {
   M.vidrioDentro = vidrio(0x0a0d0e, .12);
   // En el metal pulido la sombra baja menos: casi todo lo que se ve es reflejo
   M.escape = prepara(est({ color: 0x8f8a86, roughness: .3, metalness: 1 }), {
-    minimo: .85, posicion: true, cabeza: 'uniform float uEscape;',
-    color: `{ float k = smoothstep(-2.24, -2.06, vMundo.z); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.55, .32, .12), vec3(.12, .2, .5), smoothstep(.35, .9, k)), .55 * k * (1. - uEscape * .5)); }`,
-    emision: 'totalEmissiveRadiance += vec3(1., .16, .02) * uEscape * smoothstep(-2.23, -2.02, vMundo.z) * 1.1;',
+    minimo: .85, posicion: true, cabeza: `uniform float uEscape, uLlama;
+      // qué tan adentro del tubo está el punto (0 en la boca, 1 al fondo) y si es la pared interior
+      vec2 tubo(vec3 p) { float z = p.z + 2.205; return vec2(clamp(z / .16, 0., 1.), 1. - smoothstep(.0355, .0385, length(vec2(abs(abs(p.x) - .0963) - .0479, p.y - .763 + .38 * z)))); }`,
+    color: `{ float k = smoothstep(-2.24, -2.06, vLocal.z); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.55, .32, .12), vec3(.12, .2, .5), smoothstep(.35, .9, k)), .55 * k); }`,
+    // el calor viene del fondo: rojo oscuro cerca de la boca, naranja adentro; por fuera el titanio apenas se enciende
+    emision: `{ vec2 h = tubo(vLocal); float c = uEscape * mix(.3, 1., smoothstep(0., .95, h.x));
+      totalEmissiveRadiance += h.y * (vec3(1.1, .13 * c, .008) * c * c * c + vec3(1.5, .62, .16) * uLlama * mix(.35, 1., h.x)) + (1. - h.y) * vec3(.35, .02, 0.) * c * c * c * h.x; }`,
   });
   M.rin = prepara(fis({ color: RINES.negro.c, roughness: .34, metalness: RINES.negro.m, clearcoat: .6, clearcoatRoughness: .1 }), { minimo: .55 });
   M.llanta = prepara(est({ color: 0xffffff, roughness: .86, metalness: 0, map: o('rueda').map, normalMap: o('rueda').normalMap }), { color: 'diffuseColor.rgb = diffuseColor.rgb * .55 + .004;' });

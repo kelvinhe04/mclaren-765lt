@@ -60,8 +60,44 @@ $('#foto').onclick = () => { if (!E) return; E.dibuja(1 / 60, reloj, 0); $('#lie
 // ---------- acelerador ----------
 const barras = [];
 for (let i = 0; i < 30; i++) { const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); const h = 10 + i * .8; r.setAttribute('x', i * 7.35); r.setAttribute('y', 34 - h); r.setAttribute('width', 5); r.setAttribute('height', h); r.setAttribute('fill', '#fbe9c6'); r.setAttribute('opacity', .22); $('#tacometro').append(r); barras.push(r); }
-let nivel = 0, nivelAnt = 0, calor = 0, llama = 0, prendidas = -1;
-$('#acelerar').onclick = async e => { const b = e.currentTarget; b.disabled = true; try { await motor.acelera(); } catch (err) { console.warn(err); } b.disabled = false; };
+// rpm: 0 apagado, RALENTI en reposo y 1 en el corte. Se pisa con la tecla A o dejando presionado un botón, en cualquier parte de la página
+const RALENTI = .11, giro = { rpm: 0, carga: 0, corte: 0, espera: 0, calor: 0, marcha: 0, cola: [] }, pies = new Set(); let prendidas = -1;
+const azar = (a, b) => a + Math.random() * (b - a), unos = () => [0, 1, 2, 3].filter(() => Math.random() < .55);
+const levanta = quien => { if (pies.delete(quien) && !pies.size) $$('.acelera').forEach(b => b.classList.remove('pisado')); };
+function pisa(quien) { pies.add(quien); $$('.acelera').forEach(b => b.classList.add('pisado')); motor.abre().catch(() => {}); }
+const estalla = (en, fuerza, tubos) => giro.cola.push({ en, fuerza, tubos });
+// Al soltar, la gasolina que quedó sin quemar arde en el escape: un golpe fuerte y varios sueltos
+function petardea(f) { if (f < .12) return; estalla(.05, f, [0, 1, 2, 3]); if (quieto) return; for (let t = .05, k = 0, n = 2 + Math.round(f * azar(2, 5)); k < n; k++) { t += azar(.07, .24); estalla(t, f * azar(.35, .85) * (1 - k / n * .5), unos()); } }
+
+$$('.acelera').forEach(b => {
+  const solto = () => { levanta(b); motor.abre().catch(() => {}); }; // en el celular el sonido solo se puede abrir al levantar el dedo
+  b.onpointerdown = e => { if (e.button) return; b.setPointerCapture(e.pointerId); pisa(b); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = solto; b.oncontextmenu = e => e.preventDefault();
+  b.onkeydown = e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) pisa(b); }; b.onkeyup = e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); solto(); }; b.onblur = () => levanta(b);
+  b.onclick = e => { if (e.detail) return; pisa(b); setTimeout(() => levanta(b), 900); }; // lectores de pantalla: solo mandan el clic
+});
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'a' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && document.body.classList.contains('listo')) pisa('tecla'); });
+addEventListener('keyup', e => { if (e.key.toLowerCase() === 'a') levanta('tecla'); });
+const levantaTodo = () => [...pies].forEach(levanta); addEventListener('blur', levantaTodo); document.addEventListener('visibilitychange', () => { if (document.hidden) { levantaTodo(); giro.rpm = giro.carga = 0; giro.cola.length = 0; motor.gira(0, 0); } });
+addEventListener('pointerup', () => motor.abre().catch(() => {}), { once: true });
+
+function avanzaMotor(dt) {
+  const g = giro, c = carrera, corre = c.fase === 'sale'; let carga = 0; g.corte -= dt;
+  if (corre) {
+    const m = MARCHAS.findIndex(m => m > c.v); g.rpm = limita((c.v - MARCHAS[m - 1] * .62) / (MARCHAS[m] - MARCHAS[m - 1] * .62), .15, 1); carga = 1;
+    if (m > g.marcha && g.marcha) estalla(0, .75, [0, 1, 2, 3]); g.marcha = m; g.espera = 0;
+  } else if (pies.size && c.fase === 'quieto') {
+    g.rpm = Math.max(g.rpm, RALENTI); g.espera = 0;
+    if (g.corte <= 0) { carga = 1; g.rpm += dt * (2 - 1.05 * g.rpm); if (g.rpm >= 1) { g.rpm = 1; g.corte = .06; if (!quieto && Math.random() < .55) estalla(0, azar(.2, .5), unos()); } } else g.rpm -= dt * 1.2;
+  } else if (g.rpm > 0) {
+    if (g.espera <= 0) { petardea(suave(.35, .95, g.rpm)); g.espera = 2.4; }
+    g.rpm = Math.max(RALENTI, g.rpm - dt * (.28 + .85 * g.rpm)); if (g.rpm === RALENTI && (g.espera -= dt) <= 0) g.rpm = 0;
+  }
+  if (!corre) g.marcha = 0;
+  g.carga += (carga - g.carga) * (1 - Math.exp(-dt * 22)); motor.gira(g.rpm, g.carga);
+  const calienta = g.rpm * g.carga; g.calor += (Math.max(0, calienta - .35) * 1.5 - g.calor) * dt * (calienta > .45 ? .7 : .22);
+  for (let i = g.cola.length - 1; i >= 0; i--) { const o = g.cola[i]; if ((o.en -= dt) > 0) continue; g.cola.splice(i, 1); if (o.tubos.length) { E?.fuego.dispara(o.fuerza, o.tubos); motor.estalla(o.fuerza); g.calor = Math.min(1, g.calor + o.fuerza * .05); } }
+  const n = Math.round(g.rpm * barras.length); if (n !== prendidas) { prendidas = n; $('#acelera').style.setProperty('--r', (g.rpm * 100).toFixed(0) + '%'); barras.forEach((b, i) => { b.setAttribute('opacity', i < n ? 1 : .22); b.setAttribute('fill', i < n && i > 22 ? '#f5b50a' : '#fbe9c6'); }); }
+}
 
 // ---------- de 0 a 200 ----------
 // Curva que pasa por los datos oficiales: 100 km/h a los 2,8 s y 200 km/h a los 7,2 s
@@ -71,14 +107,13 @@ const FRENADA = (200 / 3.6) ** 2 / (2 * 110); // m/s² para detenerse en 110 m
 const carrera = { fase: 'quieto', t: 0, v: 0, x: 0, freno: 0 };
 const MARCHAS = [0, 82, 128, 176, 230];
 function suelta() {
-  Object.assign(carrera, { fase: 'sale', t: 0, v: 0, x: 0 }); $('#soltar').disabled = true; $$('.velocimetro li').forEach(l => l.classList.remove('va')); if (E) E.suelo.u.uAvance.value = 0; motor.corre().catch(() => {});
+  Object.assign(carrera, { fase: 'sale', t: 0, v: 0, x: 0 }); $('#soltar').disabled = true; $$('.velocimetro li').forEach(l => l.classList.remove('va')); if (E) E.suelo.u.uAvance.value = 0; motor.abre().catch(() => {});
 }
-function para() { if (carrera.fase === 'quieto') return; motor.calla(); carrera.fase = 'quieto'; carrera.v = 0; $('#soltar').disabled = false; $('#soltar').textContent = 'Otra vez'; }
+function para() { if (carrera.fase === 'quieto') return; carrera.fase = 'quieto'; carrera.v = 0; $('#soltar').disabled = false; $('#soltar').textContent = 'Otra vez'; }
 $('#soltar').onclick = suelta;
 function avanzaCarrera(dt) {
   const c = carrera;
-  if (c.fase === 'sale') { c.t += dt; c.v = velocidad(c.t); if (c.v >= 100) $('#m100').classList.add('va'); if (c.t >= 7.2) { c.fase = 'frena'; $('#m200').classList.add('va'); $('#crono').textContent = '7,2'; motor.calla(); } else $('#crono').textContent = es(c.t, 1);
-    const g = MARCHAS.findIndex(m => m > c.v), r = (c.v - MARCHAS[g - 1] * .62) / (MARCHAS[g] - MARCHAS[g - 1] * .62); motor.tono(limita(r, .15, 1), 1); }
+  if (c.fase === 'sale') { c.t += dt; c.v = velocidad(c.t); if (c.v >= 100) $('#m100').classList.add('va'); if (c.t >= 7.2) { c.fase = 'frena'; $('#m200').classList.add('va'); $('#crono').textContent = '7,2'; } else $('#crono').textContent = es(c.t, 1); }
   else if (c.fase === 'frena') { c.v = Math.max(0, c.v - FRENADA * 3.6 * dt); if (c.v <= 0) { $('#m0').classList.add('va'); para(); } }
   c.freno += ((c.fase === 'frena' ? 1 : 0) - c.freno) * (1 - Math.exp(-dt * 9));
   if (c.fase !== 'quieto') { c.x += c.v / 3.6 * dt; $('#kmh').textContent = Math.round(c.v); if (E) E.suelo.u.uAvance.value = c.x; }
@@ -129,10 +164,10 @@ function cuadro(ms) {
   requestAnimationFrame(cuadro);
   const dtReal = Math.min(.1, (ms - previo) / 1000 || .016), dt = Math.min(dtReal, .05); previo = ms; if (document.hidden) return;
   lenis?.raf(ms); reloj += dt;
-  const s = lenis ? lenis.scroll : scrollY; domScroll(s); if (!E) return;
+  const s = lenis ? lenis.scroll : scrollY; domScroll(s); avanzaCarrera(dt); avanzaMotor(dt); if (!E) return;
   if (entrada && s > 60) document.body.classList.add('entra'); // si alguien baja, los textos no esperan
-  sActual = quieto ? s : sActual + (s - sActual) * (1 - Math.exp(-dt * 14)); avanzaCarrera(dt);
-  const cz = R.zonas.calle; if (s > cz.y + 4 && s + alto < cz.y + cz.h - 4) { E.suelo.u.uAvance.value = 0; return; } // tapado por las fotos
+  sActual = quieto ? s : sActual + (s - sActual) * (1 - Math.exp(-dt * 14));
+  const cz = R.zonas.calle; if (s > cz.y + 4 && s + alto < cz.y + cz.h - 4) { E.suelo.u.uAvance.value = 0; E.fuego.apaga(); return; } // tapado por las fotos
   const e = E.estado; R.lee(sActual, e); e.seccion = seccion;
   const pt = suave(-.35, 0, R.progreso('taller', sActual)) * (1 - suave(.86, 1, R.progreso('taller', sActual)));
   // puertas: las abre la entrada, las manda el botón de la portada y, en el taller, su propio mando
@@ -146,9 +181,7 @@ function cuadro(ms) {
   const c = carrera, v = c.v / 200, p = R.progreso('salida', sActual), en = p > -.1 && p < 1.05 ? 1 : 0;
   E.suelo.u.uLinea.value = p > 1 || c.fase !== 'quieto' && c.x > 60 ? 0 : 1; e.kmh = c.v * en; e.vel = v * 1.05 * en; e.fov += v * 16 * en; e.pz += v * 1.5 * en; e.py -= v * .4 * en; e.tiembla = v * v * .008 * en; if (en) { e.aleron = Math.max(e.aleron, c.freno * 2, v > .1 ? 1 : 0); e.disco = Math.max(e.disco, c.freno * v * 1.6); e.traseras += c.freno * 1.4; }
   // motor
-  nivelAnt = nivel; nivel += (limita(motor.nivel() * 2.1, 0, 1) - nivel) * (1 - Math.exp(-dt * 16)); if (c.fase !== 'quieto') nivel = Math.min(nivel, .8);
-  if (nivelAnt > .42 && nivel < nivelAnt - .012 && Math.random() < .35) llama = 1; llama *= Math.exp(-dt * 13); calor += ((nivel > .35 ? 1 : 0) - calor) * dt * (nivel > .35 ? .9 : .35); e.escape = calor * .8 * suave(.2, .6, e.noche); e.fuego = llama * .9; if (seccion === 'motor') e.tiembla = nivel * .0025;
-  const n = Math.round(nivel * barras.length); if (n !== prendidas) { prendidas = n; barras.forEach((b, i) => { b.setAttribute('opacity', i < n ? 1 : .22); b.setAttribute('fill', i < n && i > 22 ? '#f5b50a' : '#fbe9c6'); }); }
+  e.rpm = giro.rpm; e.fuego = suave(.7, 1, giro.rpm) * giro.carga; e.escape = giro.calor; e.tiembla = Math.max(e.tiembla, giro.rpm * giro.carga * (seccion === 'interior' ? .0011 : .0024));
   if (quieto) e.tiembla = 0;
   E.dibuja(dt, reloj, quieto ? 0 : (1 - pt) * aj.mano); ponPines(e);
   // calidad según la fluidez real
@@ -189,4 +222,4 @@ if (directo || !E) { cuerpo.add('entra'); aj.alba = 0; aj.intro = aj.mano = 1; }
     .to(aj, { alba: 0, duration: 4.4, ease: 'sine.inOut' }, '<1')
     .to(aj, { intro: 1, duration: 3.6, ease: 'power2.inOut' }, '<1.3').set(aj, { luz: 0 });
 }
-if (import.meta.env.DEV || prueba) window.app = { E, R, aj, carrera, suelta, get s() { return sActual; }, salta(id, f) { const z = R.zonas[id], y = z.y + f * z.h; lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); sActual = y; } };
+if (import.meta.env.DEV || prueba) window.app = { E, R, aj, carrera, giro, suelta, get s() { return sActual; }, salta(id, f) { const z = R.zonas[id], y = z.y + f * z.h; lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y); sActual = y; } };

@@ -1,11 +1,15 @@
-// Sonido del motor: una grabación real (CC0) y, para la carrera, un trozo de ella en bucle con el tono atado a las revoluciones.
+// Sonido del motor: dos trozos en bucle de una grabación real (CC0), ralentí y altas vueltas, con el tono atado a las revoluciones.
+// Las detonaciones del escape son ruido generado aquí.
 export function creaMotor() {
-  let ctx, buf, sale, ana, datos, bucle, gan, unico, cargando, mudo = false;
-  async function abre() {
+  let ctx, buf, sale, tope, filtro, capas, ruido, cargando, mudo = false;
+  const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  async function abre() { // el navegador solo deja sonar después de un gesto
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      sale = ctx.createGain(); sale.gain.value = mudo ? 0 : .9; const comp = ctx.createDynamicsCompressor(); ana = ctx.createAnalyser(); ana.fftSize = 2048; datos = new Float32Array(2048);
-      ana.connect(comp); comp.connect(sale); sale.connect(ctx.destination);
+      sale = ctx.createGain(); sale.gain.value = mudo ? 0 : .8; filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.Q.value = .4; const comp = ctx.createDynamicsCompressor();
+      tope = ctx.createDynamicsCompressor(); tope.threshold.value = -9; tope.knee.value = 0; tope.ratio.value = 20; tope.attack.value = .001; tope.release.value = .09; // que las detonaciones no saturen
+      filtro.connect(comp); comp.connect(tope); tope.connect(sale); sale.connect(ctx.destination);
+      const n = Math.floor(ctx.sampleRate * .4), d = (ruido = ctx.createBuffer(1, n, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; d[i] = (Math.random() * 2 - 1) * (Math.exp(-t / .011) + .42 * Math.exp(-t / .055)) + .8 * Math.sin(2 * Math.PI * (52 * t + 1.6 * (1 - Math.exp(-t / .02)))) * Math.exp(-t / .04); }
       cargando = fetch('sonido/v8.mp3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(b => { buf = b; });
     }
     await Promise.all([ctx.resume(), cargando]);
@@ -16,12 +20,22 @@ export function creaMotor() {
     for (let i = 0; i < k; i++) { const t = i / k; d[n - k + i] = s[o + n - k + i] * Math.cos(t * Math.PI / 2) + s[o - k + i] * Math.sin(t * Math.PI / 2); }
     return b;
   }
+  function capa(...a) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = trozo(...a); s.loop = true; g.gain.value = 0; s.connect(g); g.connect(filtro); s.start(); return { s, g }; }
   return {
-    async acelera() { await abre(); unico?.stop(); unico = ctx.createBufferSource(); unico.buffer = buf; unico.connect(ana); unico.start(); const yo = unico; return new Promise(r => { yo.onended = () => { if (unico === yo) unico = null; r(); }; }); },
-    async corre() { await abre(); if (bucle) return; bucle = ctx.createBufferSource(); bucle.buffer = trozo(1.75, .6, .12); bucle.loop = true; gan = ctx.createGain(); gan.gain.value = 0; bucle.connect(gan); gan.connect(ana); bucle.start(); },
-    tono(rpm, carga) { if (!bucle) return; const t = ctx.currentTime; bucle.playbackRate.setTargetAtTime(.45 + rpm * 1.05, t, .025); gan.gain.setTargetAtTime(.25 + carga * .75, t, .04); },
-    calla() { if (bucle) { gan.gain.setTargetAtTime(0, ctx.currentTime, .12); bucle.stop(ctx.currentTime + .6); bucle = null; } if (unico) { unico.stop(); unico = null; } },
-    nivel() { if (!ana || (!unico && !bucle)) return 0; ana.getFloatTimeDomainData(datos); let s = 0; for (const v of datos) s += v * v; return Math.sqrt(s / datos.length); },
-    silencia(v) { mudo = v; if (sale) sale.gain.setTargetAtTime(v ? 0 : .9, ctx.currentTime, .03); },
+    abre,
+    // rpm: 0 apagado, 1 en el corte; carga: cuánto pisa el acelerador
+    gira(rpm, carga) {
+      if (!buf || ctx.state !== 'running') return; const t = ctx.currentTime;
+      if (rpm <= 0) { if (capas) for (const { s, g } of capas) { g.gain.setTargetAtTime(0, t, .12); s.stop(t + .8); } capas = null; return; }
+      const [bajo, alto] = capas ??= [capa(5.55, .5, .1), capa(1.75, .6, .12)], alta = suave(.13, .42, rpm);
+      bajo.s.playbackRate.setTargetAtTime(.72 + rpm * 2.4, t, .03); bajo.g.gain.setTargetAtTime((1 - alta) * 2.6, t, .05);
+      alto.s.playbackRate.setTargetAtTime(.45 + rpm * 1.05, t, .025); alto.g.gain.setTargetAtTime(alta * (.3 + .7 * carga), t, .04);
+      filtro.frequency.setTargetAtTime(1100 + rpm * (2600 + 11000 * carga), t, .04);
+    },
+    estalla(f) {
+      if (!ruido || ctx.state !== 'running') return; const s = ctx.createBufferSource(), g = ctx.createGain(), q = ctx.createBiquadFilter();
+      s.buffer = ruido; s.playbackRate.value = 1.25 - f * .45 + Math.random() * .3; q.type = 'lowpass'; q.frequency.value = 900 + f * 3600; g.gain.value = .22 + f * .7; s.connect(q); q.connect(g); g.connect(tope); s.start();
+    },
+    silencia(v) { mudo = v; if (sale) sale.gain.setTargetAtTime(v ? 0 : .8, ctx.currentTime, .03); },
   };
 }

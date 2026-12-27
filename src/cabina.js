@@ -110,7 +110,6 @@ const tablero = () => lienzo(2048, 256, (g, w, h) => {
   g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.fillStyle = '#ff4326'; letra(g, 190, 600); g.fillText('N', 300, 196); letra(g, 52, 600); g.fillText('M', 398, 196);
   const x = k => 540 + (k - 1) * 108; g.strokeStyle = '#7e93c8'; g.lineWidth = 5; g.beginPath(); g.moveTo(x(1), 96); g.lineTo(x(7.5), 96); g.stroke(); g.strokeStyle = '#ff4326'; g.beginPath(); g.moveTo(x(7.5), 96); g.lineTo(x(9), 96); g.stroke();
   letra(g, 62, 500); for (let k = 1; k <= 9; k += .5) { const e = k % 1 === 0, r = k > 7.4; g.fillStyle = r ? '#ff4326' : '#c9d6f5'; g.fillRect(x(k) - 2.5, 96, 5, e ? 26 : 14); if (e) g.fillText(k, x(k), 190); }
-  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x(1) - 9, 60); g.lineTo(x(1) + 9, 60); g.lineTo(x(1) + 3, 214); g.lineTo(x(1) - 3, 214); g.fill();
   g.textAlign = 'right'; letra(g, 170, 600); g.fillText('0', 1700, 184); g.textAlign = 'left'; letra(g, 46, 500); g.fillStyle = '#9fb2e0'; g.fillText('km/h', 1716, 184);
 });
 
@@ -132,10 +131,14 @@ const central = () => lienzo(768, 1136, (g, w, h) => {
 });
 
 // Esquinas en metros, medidas en la malla y vistas desde el volante: arriba izquierda, arriba derecha, abajo izquierda y abajo derecha
-export function creaPantallas(brillo) {
+export function creaPantallas(brillo, aguja) {
   const grupo = new THREE.Group();
-  for (const [t, a, b, c, d] of [
-    [tablero(), [.426, .803, .649], [.216, .803, .651], [.397, .777, .652], [.244, .777, .653]],
+  // la aguja del tablero se dibuja aparte porque sigue al motor
+  const cuenta = `{ vec2 q = vec2(vEmissiveMapUv.x * 2048., (1. - vEmissiveMapUv.y) * 256.); float x = 540. + (uAguja - 1.) * 108., y = clamp((q.y - 60.) / 154., 0., 1.), en = step(60., q.y) * step(q.y, 214.);
+    totalEmissiveRadiance += step(540., q.x) * step(q.x, x) * step(56., q.y) * step(q.y, 90.) * mix(vec3(.18, .42, 1.), vec3(1., .07, .02), step(1242., q.x)) * uBrillo;
+    totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(uBrillo), en * (1. - smoothstep(-1.5, 1.5, abs(q.x - x) - mix(9., 3., y)))); }`;
+  for (const [t, a, b, c, d, extra = ''] of [
+    [tablero(), [.426, .803, .649], [.216, .803, .651], [.397, .777, .652], [.244, .777, .653], cuenta],
     [central(), [.014, .690, .616], [-.100, .691, .590], [.025, .518, .560], [-.089, .520, .535]],
   ]) {
     const g = new THREE.BufferGeometry(), N = 8, P = [], W = [], I = [], mez = (p, q, k) => p.map((v, i) => v + (q[i] - v) * k), ancho = q => Math.hypot(...q[0].map((v, i) => v - q[1][i]));
@@ -143,7 +146,7 @@ export function creaPantallas(brillo) {
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const v = j / N, u = i / N, w = (wa + (wc - wa) * v) / Math.max(wa, wc); P.push(...mez(mez(a, b, u), mez(c, d, u), v)); W.push(.5 + (u - .5) * w, 1 - v); if (i < N && j < N) { const k = j * (N + 1) + i; I.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(W, 2)); g.setIndex(I); g.computeVertexNormals();
     const n = g.attributes.normal, s = n.getZ(0) > 0 ? -1 : 1; for (let i = 0; i < n.count; i++) { n.setXYZ(i, n.getX(i) * s, n.getY(i) * s, n.getZ(i) * s); g.attributes.position.setXYZ(i, P[i * 3] + n.getX(i) * .0012, P[i * 3 + 1] + n.getY(i) * .0012, P[i * 3 + 2] + n.getZ(i) * .0012); }
-    const m = prepara(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0x020203, roughness: .1, metalness: 0, emissive: 0xffffff, emissiveMap: t, envMapIntensity: .55 }), { emision: 'totalEmissiveRadiance *= uBrillo;', cabeza: 'uniform float uBrillo;', uniforms: { uBrillo: brillo } });
+    const m = prepara(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0x020203, roughness: .1, metalness: 0, emissive: 0xffffff, emissiveMap: t, envMapIntensity: .55 }), { emision: 'totalEmissiveRadiance *= uBrillo;' + extra, cabeza: 'uniform float uBrillo, uAguja;', uniforms: { uBrillo: brillo, uAguja: aguja } });
     grupo.add(new THREE.Mesh(g, m));
   }
   return grupo;

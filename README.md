@@ -9,7 +9,7 @@ No tiene relación con McLaren. El nombre, el diseño y las marcas son de McLare
 ## Qué se puede hacer
 
 - Abrir y cerrar las puertas.
-- Acelerar el motor, con sonido y fuego en el escape.
+- Acelerar el motor desde cualquier parte de la página, con el botón de arriba o la tecla A: suena, tiembla y, al soltar, escupe fuego por el escape.
 - Correr de 0 a 200 km/h en tiempo real y frenar con el alerón.
 - Cambiar pintura, rines y pinzas, girar el carro, pasar a la noche y guardar una foto.
 
@@ -30,10 +30,11 @@ npm run publicar
 | `src/materiales.js` | Pintura, carbono, vidrio, luces y frenos |
 | `src/pista.js` | Cielo, asfalto, texto pintado, balizas y sombra |
 | `src/cabina.js` | Tapicería, botones y pantallas de la cabina |
+| `src/fuego.js` | Llamaradas del escape, dibujadas como volumen |
 | `src/aire.js` | Líneas de aire calculadas con el perfil del modelo |
-| `src/motor.js` | Sonido |
-| `src/main.js` | Scroll, botones, carrera y taller |
-| `tools/` | Conversión del modelo, el circuito y las imágenes, y publicación |
+| `src/motor.js` | Sonido: ralentí, altas vueltas y detonaciones |
+| `src/main.js` | Scroll, botones, acelerador, carrera y taller |
+| `tools/` | Conversión del modelo, el circuito y las imágenes, simulación del fuego y publicación |
 
 Los originales que usan los conversores van en `modelos/originales/` y no se suben. Los archivos ya convertidos están en `public/`.
 
