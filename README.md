@@ -52,6 +52,7 @@ Cifras del comunicado de McLaren recogidas por [Supercars.net](https://www.super
 | [Franja de carbono](https://commons.wikimedia.org/wiki/File:2022_McLaren_765LT_MSO1_HCC22.jpg) | MrWalkr | CC BY-SA 4.0 |
 | [Verde lima](https://commons.wikimedia.org/wiki/File:McLaren_765LT_(51532481364).jpg) | Alexandre Prevot | CC BY-SA 2.0 |
 | [Böblingen](https://commons.wikimedia.org/wiki/File:McLaren_765LT_in_B%C3%B6blingen_02.jpg) | Giftzwerg 88 | CC BY-SA 3.0 |
+| [Cursor Bibata Modern Amber](https://github.com/ful1e5/Bibata_Cursor), copia de la licencia en `src/cursor/LICENSE` | Abdulkaiz Khatri | GPL-3.0 |
 | Letras Anybody y Archivo | Sus autores en Google Fonts | OFL |
 
-`public/765lt.glb` es una versión modificada del modelo (puertas, alerón y piezas separadas, materiales nuevos) y se comparte con la misma licencia CC BY-NC-SA 4.0, sin fines comerciales. Las fotos solo se redujeron de tamaño y conservan su licencia.
+`public/765lt.glb` es una versión modificada del modelo (puertas, alerón y piezas separadas, materiales nuevos) y se comparte con la misma licencia CC BY-NC-SA 4.0, sin fines comerciales. Las fotos solo se redujeron de tamaño y conservan su licencia. El favicon es un recorte de la foto de la franja de carbono, de MrWalkr, y sigue con su licencia CC BY-SA 4.0.

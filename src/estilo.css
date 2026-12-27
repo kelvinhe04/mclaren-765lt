@@ -9,19 +9,24 @@
   --rotulo: 'Anybody Variable', 'Arial Black', sans-serif;
   --texto: 'Archivo Variable', 'Segoe UI', sans-serif;
   color-scheme: dark;
+  /* Cursores Bibata Modern Amber, de Abdulkaiz Khatri (GPL-3.0). El punto activo es el del juego original. */
+  --flecha: image-set(url(./cursor/flecha-1x.png) 1x, url(./cursor/flecha-2x.png) 2x, url(./cursor/flecha-3x.png) 3x) 7 2, default;
+  --mano: image-set(url(./cursor/mano-1x.png) 1x, url(./cursor/mano-2x.png) 2x, url(./cursor/mano-3x.png) 3x) 14 2, pointer;
+  --abierta: image-set(url(./cursor/abierta-1x.png) 1x, url(./cursor/abierta-2x.png) 2x, url(./cursor/abierta-3x.png) 3x) 18 10, grab;
+  --cerrada: image-set(url(./cursor/cerrada-1x.png) 1x, url(./cursor/cerrada-2x.png) 2x, url(./cursor/cerrada-3x.png) 3x) 16 8, grabbing;
 }
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--hondo); scrollbar-width: none; }
+html { cursor: var(--flecha); background: var(--hondo); scrollbar-width: none; }
 html::-webkit-scrollbar { display: none; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
 body { font: 400 clamp(1rem, .94rem + .28vw, 1.2rem)/1.5 var(--texto); color: var(--crema); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 body.cargando { overflow: hidden; height: 100svh; }
-a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+a { color: inherit; cursor: var(--mano); text-underline-offset: .18em; text-decoration-thickness: 1px; }
 a:hover { color: var(--ambar); }
 :focus-visible { outline: 3px solid var(--ambar); outline-offset: 3px; }
-button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: var(--mano); }
 fieldset { border: 0; padding: 0; min-width: 0; }
 p { text-wrap: pretty; }
 .saltar { position: fixed; z-index: 30; top: 0; left: 0; padding: .8rem 1.2rem; background: var(--ambar); color: var(--tinta); transform: translateY(-110%); }
@@ -74,7 +79,7 @@ h2 { font-size: clamp(1.75rem, 3.5vw, 3.7rem); line-height: 1.02; font-stretch: 
 .boton { padding: .85rem 1.5rem; min-height: 48px; background: var(--ambar); color: var(--tinta); font-weight: 650; border-radius: 3px; transition: background .2s; }
 .boton:hover { background: #ffd155; }
 .boton:active { transform: translateY(1px); }
-.boton:disabled { opacity: .5; cursor: default; }
+.boton:disabled { opacity: .5; cursor: var(--flecha); }
 .boton.claro { background: none; color: var(--crema); box-shadow: inset 0 0 0 2px; }
 .boton.claro:hover { color: var(--ambar); }
 .opciones { display: inline-flex; flex-wrap: wrap; gap: 4px; }
@@ -128,7 +133,7 @@ h2 { font-size: clamp(1.75rem, 3.5vw, 3.7rem); line-height: 1.02; font-stretch: 
 .f5 { grid-column: 1 / 7; } .f5 div { aspect-ratio: 3/2; } .f6 { grid-column: 8 / 13; margin-top: 28%; } .f6 div { aspect-ratio: 5/4; }
 
 /* ---------- taller ---------- */
-#orbita { inset: 0; cursor: grab; touch-action: pan-y; } #orbita:active { cursor: grabbing; }
+#orbita { inset: 0; cursor: var(--abierta); touch-action: pan-y; } #orbita:active { cursor: var(--cerrada); }
 .taller { left: 0; right: 0; bottom: 0; padding: 1.2rem calc(var(--lado) * 1.35) 1.4rem var(--lado); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 1.8rem; background: rgb(35 41 43 / .93); }
 .taller .titulo { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.4rem; } .taller .titulo .boton { margin-left: auto; } .taller h2 { font-size: clamp(1.4rem, 2.3vw, 2.3rem); }
 .taller legend { font-size: .92rem; margin-bottom: .45rem; padding: 0; }
